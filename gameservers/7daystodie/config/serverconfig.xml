@@ -1,0 +1,84 @@
+<?xml version="1.0"?>
+<!-- 7 Days to Die dedicated server settings, rendered by gomplate from SDTD_* env vars. -->
+<ServerSettings>
+	<!-- Server representation -->
+	<property name="ServerName"				value="{{getenv "SDTD_SERVER_NAME" "BipOps 7 Days to Die Server"}}"/>
+	<property name="ServerDescription"		value="{{getenv "SDTD_SERVER_DESCRIPTION" "A 7 Days to Die server hosted with BipOps"}}"/>
+	<property name="ServerWebsiteURL"		value=""/>
+	<property name="ServerPassword"			value="{{getenv "SDTD_PASSWORD" ""}}"/>
+	<property name="ServerLoginConfirmationText"	value=""/>
+	<property name="Region"					value="{{getenv "SDTD_REGION" "NorthAmericaEast"}}"/>
+	<property name="Language"				value="English"/>
+
+	<!-- Networking -->
+	<property name="ServerPort"				value="{{getenv "SDTD_PORT" "26900"}}"/>
+	<property name="ServerVisibility"		value="{{getenv "SDTD_VISIBILITY" "2"}}"/>
+	<property name="ServerDisabledNetworkProtocols"	value="SteamNetworking"/>
+	<property name="ServerMaxWorldTransferSpeedKiBs"	value="512"/>
+
+	<!-- Slots -->
+	<property name="ServerMaxPlayerCount"	value="{{getenv "SDTD_MAX_PLAYERS" "8"}}"/>
+	<property name="ServerReservedSlots"	value="0"/>
+	<property name="ServerAdminSlots"		value="0"/>
+	<property name="ServerMaxAllowedViewDistance"	value="12"/>
+
+	<!-- World -->
+	<property name="GameWorld"				value="{{getenv "SDTD_GAME_WORLD" "Navezgane"}}"/>
+	<property name="WorldGenSeed"			value="{{getenv "SDTD_WORLD_SEED" "bipops"}}"/>
+	<property name="WorldGenSize"			value="{{getenv "SDTD_WORLD_SIZE" "6144"}}"/>
+	<property name="GameName"				value="{{getenv "SDTD_GAME_NAME" "BipOps"}}"/>
+	<property name="GameMode"				value="GameModeSurvival"/>
+
+	<property name="PlayerSafeZoneLevel"	value="5"/>
+	<property name="PlayerSafeZoneHours"	value="5"/>
+
+	<!-- Difficulty, loot, zombies, blood moon, XP, day length and death penalty are all encoded in
+	     SandboxCode since V 3.x. Copy a code from the in-game new game screen (Sandbox options). -->
+	<property name="SandboxCode"			value="{{getenv "SDTD_SANDBOX_CODE" "AAAJABJACJADJARFBNC"}}"/>
+
+	<!-- Rules -->
+	<property name="BuildCreate"			value="false"/>
+	<property name="BedrollDeadZoneSize"	value="15"/>
+	<property name="BedrollExpiryTime"		value="45"/>
+	<property name="AllowSpawnNearFriend"	value="2"/>
+	<property name="CameraRestrictionMode"	value="0"/>
+
+	<!-- Admin / anti-cheat -->
+	<property name="EACEnabled"				value="{{getenv "SDTD_EAC_ENABLED" "true"}}"/>
+	<property name="HideCommandExecutionLog"	value="0"/>
+	<property name="MaxUncoveredMapChunksPerPlayer"	value="131072"/>
+	<property name="PersistentPlayerProfiles"	value="false"/>
+
+	<!-- Gameplay: PvP, land claims -->
+	<property name="PlayerKillingMode"		value="{{getenv "SDTD_PVP_MODE" "3"}}"/>
+	<property name="LandClaimCount"			value="5"/>
+	<property name="LandClaimSize"			value="41"/>
+	<property name="LandClaimDeadZone"		value="30"/>
+	<property name="LandClaimExpiryTime"	value="7"/>
+	<property name="LandClaimDecayMode"		value="0"/>
+	<property name="LandClaimOnlineDurabilityModifier"	value="4"/>
+	<property name="LandClaimOfflineDurabilityModifier"	value="4"/>
+	<property name="LandClaimOfflineDelay"	value="0"/>
+
+	<!-- Performance -->
+	<property name="DynamicMeshEnabled"		value="true"/>
+	<property name="DynamicMeshLandClaimOnly"	value="true"/>
+	<property name="DynamicMeshLandClaimBuffer"	value="3"/>
+	<property name="DynamicMeshMaxItemCache"	value="3"/>
+	<property name="MaxSpawnedZombies"		value="64"/>
+	<property name="MaxSpawnedAnimals"		value="50"/>
+
+	<!-- Telnet: with no password it only accepts local connections; the port is not published. -->
+	<property name="TelnetEnabled"			value="true"/>
+	<property name="TelnetPort"				value="8081"/>
+	<property name="TelnetPassword"			value="{{getenv "SDTD_TELNET_PASSWORD" ""}}"/>
+	<property name="TelnetFailedLoginLimit"	value="10"/>
+	<property name="TelnetFailedLoginsBlocktime"	value="10"/>
+
+	<!-- Headless: no terminal window, no web dashboard -->
+	<property name="TerminalWindowEnabled"	value="false"/>
+	<property name="WebDashboardEnabled"	value="false"/>
+
+	<!-- Persistence: keep everything under /game so BipOps backs it up -->
+	<property name="UserDataFolder"			value="/game/sdtd-data"/>
+</ServerSettings>

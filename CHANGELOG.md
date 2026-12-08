@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.14.0] - 2026-12-08
+
 ### Added
 
 - Minecraft Bedrock Edition dedicated server (`minecraftbedrock`). Native Linux binary, no Steam, downloads from Mojang's official page.
 - `unzip` added to base Docker image (required for Bedrock server zip extraction).
+- 7 Days to Die dedicated server (`7daystodie`, env prefix `SDTD_`). Native Linux Unity build, anonymous SteamCMD download (appid 294420), headless; player count via `logregex`.
 
 
 ## [0.13.8] - 2026-11-16

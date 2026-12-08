@@ -1,0 +1,21 @@
+game: 7 Days to Die
+usewine: false
+usex: false
+steamid: 294420
+backupdir: /game/sdtd-data
+configs:
+  "config/serverconfig.xml": "/game/serverconfig.xml"
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # 7DTD has no Source RCON (telnet is a different protocol) and its A2S query port
+    # is not guaranteed to be the game port, so track players from the server log
+    # (stdout -> /var/log/gameserver/current). Both patterns capture the entity id so
+    # the join/leave set stays balanced:
+    #   join:  INF Player connected, entityid=171, name=Foo, pltfmid=Steam_7656..., ...
+    #   leave: INF Player disconnected: EntityID=171, PlayerID='Steam_7656...', ...
+    join_pattern: 'Player connected, entityid=([0-9]+)'
+    leave_pattern: 'Player disconnected: EntityID=([0-9]+)'
+  ready:
+    log_pattern: 'StartGame done'
