@@ -13,6 +13,7 @@ import (
 type MetricsPayload struct {
 	ActivePlayerCount int      `json:"active_player_count"`
 	ServerReady       bool     `json:"server_ready"`
+	Phase             string   `json:"phase"`
 	PlayerNames       []string `json:"player_names"`
 	Hibernating       bool     `json:"hibernating"`
 	SampledAt         string   `json:"sampled_at"`
@@ -29,6 +30,7 @@ func pushMetrics(metricsURL, token string, s Sample) error {
 	payload := MetricsPayload{
 		ActivePlayerCount: s.ActivePlayerCount,
 		ServerReady:       s.ServerReady,
+		Phase:             samplePhase(s.ServerReady),
 		PlayerNames:       names,
 		SampledAt:         time.Now().UTC().Format(time.RFC3339),
 	}
