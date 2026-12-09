@@ -17,7 +17,7 @@ docker run --rm -it --name bip-ops \
   -e BIPOPS_GAMESERVER=7daystodie \
   -e SDTD_SERVER_NAME="BipOps 7 Days to Die Server" \
   -e SDTD_MAX_PLAYERS=8 \
-  -p 26900:26900/udp \
+  -p 26900:26900/udp -p 26901:26901/udp -p 26902:26902/udp -p 26903:26903/udp \
   -v /path/to/gameservers/7daystodie/game:/game \
   -v /path/to/gameservers/7daystodie/backups:/backups \
   justmiles/bipops
@@ -29,12 +29,16 @@ generates a random world, which can take several minutes. Connect from the in-ga
 
 ## Required Ports
 
-| Port  | Protocol | Description                         |
-| ----- | -------- | ----------------------------------- |
-| 26900 | UDP      | Game traffic (`SDTD_PORT`)          |
+| Port  | Protocol | Description                                                          |
+| ----- | -------- | -------------------------------------------------------------------- |
+| 26900 | UDP      | Game port (`SDTD_PORT`), used for the server list                    |
+| 26901 | UDP      | `SDTD_PORT` + 1 (Steam)                                              |
+| 26902 | UDP      | `SDTD_PORT` + 2 (LiteNetLib game networking, what clients join on)   |
+| 26903 | UDP      | `SDTD_PORT` + 3 (reserved)                                           |
 
-BipOps disables Steam Networking (`ServerDisabledNetworkProtocols=SteamNetworking`), so only
-the game port is needed. Telnet (8081) listens inside the container but is not published, and
+Clients compute the extra ports from the game port themselves, so all four must be reachable
+at exactly `SDTD_PORT` + 0..3 (a contiguous block). Steam Networking is disabled
+(`ServerDisabledNetworkProtocols=SteamNetworking`). Telnet (8081) listens inside the container but is not published, and
 without `SDTD_TELNET_PASSWORD` it only accepts local connections. The web dashboard is off.
 
 ## Volume Mounts
