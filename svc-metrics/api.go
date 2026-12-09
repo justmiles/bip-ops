@@ -22,7 +22,13 @@ type apiConfig struct {
 	BackupCmd    []string
 }
 
-const defaultAPIAddr = "127.0.0.1:9091"
+// Default listen addresses. With a bearer token configured the API binds on
+// all interfaces so the platform can reach it over the node's private address;
+// without one it stays on loopback (fail closed).
+const (
+	defaultAPIAddr      = "0.0.0.0:9091"
+	defaultAPIAddrNoTok = "127.0.0.1:9091"
+)
 
 func loadAPIConfig(game, backupDir, yamlPath string) *apiConfig {
 	return &apiConfig{
@@ -158,7 +164,15 @@ func (a *api) handleGetJob(w http.ResponseWriter, r *http.Request) {
 
 // serveAPI serves the management API (and /metrics) on one port.
 func serveAPI(a *api) {
-	addr := envOr("BIPOPS_API_ADDR", defaultAPIAddr)
+	def := defaultAPIAddr
+	if a.cfg.Token == "" {
+		def = defaultAPIAddrNoTok
+	}
+	addr := envOr("BIPOPS_API_ADDR", def)
+	if a.cfg.Token == "" && !strings.HasPrefix(addr, "127.0.0.1:") && !strings.HasPrefix(addr, "localhost:") {
+		slog.Warn("BIPOPS_API_TOKEN not set; forcing management API to loopback", "requested", addr)
+		addr = defaultAPIAddrNoTok
+	}
 	slog.Info("api endpoint listening", "addr", addr)
 	if err := http.ListenAndServe(addr, a.handler()); err != nil {
 		slog.Error("api server error", "error", err)

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-09
+
+### Changed
+
+- Management API (`/api/*`) now binds `0.0.0.0:9091` by default (override with `BIPOPS_API_ADDR`) so the platform can reach it over the node's private address. It requires `BIPOPS_API_TOKEN` (bearer token); without a token it is forced to loopback.
 
 ## [0.14.3] - 2026-12-09
 
