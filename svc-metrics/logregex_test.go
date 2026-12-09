@@ -24,6 +24,7 @@ func TestLogregexFollowsNecesse(t *testing.T) {
 	s := newLogregexStrategy(logPath,
 		`Client "([0-9]+)" connected on slot`,
 		`Player ([0-9]+) \(`,
+		false,
 		&ReadyConfig{LogPattern: "Started server using port"},
 	).(*logregexStrategy)
 
@@ -73,4 +74,45 @@ func waitFor(t *testing.T, cond func() bool, desc string) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	t.Fatalf("timeout waiting for: %s", desc)
+}
+
+// TestLogregexReportsNamesWhenOptedIn covers 7 Days to Die, whose join/leave lines
+// carry the display name (not an internal id), so names are safe to surface:
+//
+//	join:  GMSG: Player 'justMiles' joined the game
+//	leave: 2026-12-09T02:57:54 211.840 INF GMSG: Player 'justMiles' left the game
+func TestLogregexReportsNamesWhenOptedIn(t *testing.T) {
+	logPath := filepath.Join(t.TempDir(), "current")
+	must(t, os.WriteFile(logPath, []byte("boot\n"), 0o644))
+
+	s := newLogregexStrategy(logPath,
+		`GMSG: Player '(.+)' joined the game`,
+		`GMSG: Player '(.+)' left the game`,
+		true,
+		nil,
+	).(*logregexStrategy)
+
+	appendLine := func(line string) {
+		f, err := os.OpenFile(logPath, os.O_APPEND|os.O_WRONLY, 0o644)
+		must(t, err)
+		_, err = f.WriteString(line + "\n")
+		must(t, err)
+		must(t, f.Close())
+	}
+
+	appendLine(`2026-12-09T03:57:28 133.976 INF GMSG: Player 'justMiles' joined the game`)
+	appendLine(`2026-12-09T03:58:00 150.000 INF GMSG: Player 'Alice' joined the game`)
+	waitFor(t, func() bool { sm, _ := s.Collect(); return sm.ActivePlayerCount == 2 }, "count==2")
+
+	sm, _ := s.Collect()
+	if got := len(sm.PlayerNames); got != 2 || sm.PlayerNames[0] != "Alice" || sm.PlayerNames[1] != "justMiles" {
+		t.Errorf("want sorted names [Alice justMiles], got %v", sm.PlayerNames)
+	}
+
+	appendLine(`2026-12-09T02:57:54 211.840 INF GMSG: Player 'justMiles' left the game`)
+	waitFor(t, func() bool { sm, _ := s.Collect(); return sm.ActivePlayerCount == 1 }, "count==1 after leave")
+	sm, _ = s.Collect()
+	if len(sm.PlayerNames) != 1 || sm.PlayerNames[0] != "Alice" {
+		t.Errorf("want [Alice] after justMiles left, got %v", sm.PlayerNames)
+	}
 }

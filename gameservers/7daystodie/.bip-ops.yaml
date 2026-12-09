@@ -11,12 +11,13 @@ metrics:
   logregex:
     # 7DTD has no Source RCON (telnet is a different protocol) and its A2S query port
     # is not guaranteed to be the game port, so track players from the server log
-    # (stdout -> /var/log/gameserver/current). The capture is the player name, used
-    # only to keep the join/leave set balanced (svc-metrics reports a count, never
-    # names). Verified against a live V 3.4.0 server:
+    # (stdout -> /var/log/gameserver/current). The capture is the player display name; it keeps the join/leave set
+    # balanced and (report_names) is shown in the BipOps player list. Verified against a live V 3.4.0 server:
     #   join:  GMSG: Player 'justMiles' joined the game
     #   leave: 2026-12-09T02:57:54 211.840 INF GMSG: Player 'justMiles' left the game
     join_pattern: "GMSG: Player '(.+)' joined the game"
     leave_pattern: "GMSG: Player '(.+)' left the game"
+    # The capture is the in-game display name (not a Steam ID), so it is safe to show in the UI.
+    report_names: true
   ready:
     log_pattern: 'StartGame done'

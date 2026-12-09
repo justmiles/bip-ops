@@ -15,12 +15,12 @@ type BipOpsYAML struct {
 
 // MetricsConfig is the metrics: block in .bip-ops.yaml.
 type MetricsConfig struct {
-	Strategy string         `yaml:"strategy"`
-	Interval string         `yaml:"interval"`
-	RCON     *RCONConfig    `yaml:"rcon"`
-	A2S      *A2SConfig     `yaml:"a2s"`
+	Strategy string          `yaml:"strategy"`
+	Interval string          `yaml:"interval"`
+	RCON     *RCONConfig     `yaml:"rcon"`
+	A2S      *A2SConfig      `yaml:"a2s"`
 	Logregex *LogregexConfig `yaml:"logregex"`
-	Ready    *ReadyConfig   `yaml:"ready"`
+	Ready    *ReadyConfig    `yaml:"ready"`
 }
 
 // RCONConfig holds the rcon: sub-block.
@@ -40,7 +40,11 @@ type A2SConfig struct {
 type LogregexConfig struct {
 	JoinPattern  string `yaml:"join_pattern"`
 	LeavePattern string `yaml:"leave_pattern"`
-	LogFile      string `yaml:"log_file"`
+	// ReportNames surfaces the join/leave capture group as the player name in the UI.
+	// Opt-in: only set it when the capture is a display name, never a Steam ID or
+	// other internal identifier (default false = count only).
+	ReportNames bool   `yaml:"report_names"`
+	LogFile     string `yaml:"log_file"`
 }
 
 // ReadyConfig holds the ready: sub-block.

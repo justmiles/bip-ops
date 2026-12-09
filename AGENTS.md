@@ -154,7 +154,11 @@ Pick exactly one strategy sub-block:
 |----------|-----------|------|----------|
 | `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers), `port_env` (default `25575`), `password_env` | The game exposes RCON |
 | `a2s` | `a2s:` | `query_port_env` (default `27015`) | Steam/Source game with an A2S query port |
-| `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`) | No RCON/A2S — tail the log for join/leave events |
+| `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`) | No RCON/A2S — tail the log for join/leave events |
+
+`report_names: true` shows the join/leave capture group as the player name in the BipOps player list. Leave it
+unset (count only) unless the capture is a display name; many games only log a Steam ID or other internal
+id, which must not surface in the UI. Verify with a real join line.
 
 `port_env`/`password_env`/`query_port_env` name the **env var** holding the value, not the value
 itself; each has a fallback default when the var is empty or unset. Reference examples:

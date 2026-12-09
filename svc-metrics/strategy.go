@@ -52,7 +52,7 @@ func newStrategy(cfg *MetricsConfig) (Strategy, error) {
 		if logFile == "" {
 			logFile = "/var/log/gameserver/current"
 		}
-		return newLogregexStrategy(logFile, cfg.Logregex.JoinPattern, cfg.Logregex.LeavePattern, cfg.Ready), nil
+		return newLogregexStrategy(logFile, cfg.Logregex.JoinPattern, cfg.Logregex.LeavePattern, cfg.Logregex.ReportNames, cfg.Ready), nil
 
 	default:
 		return nil, fmt.Errorf("unknown strategy %q", cfg.Strategy)

@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [0.14.3] - 2026-12-09
+
+### Added
+
+- `logregex` metrics strategy: opt-in `report_names: true` shows the join/leave capture group as the player name in the BipOps player list. Default stays count-only, so games whose logs only carry a Steam ID (Necesse) remain anonymous.
+- 7 Days to Die enables `report_names` (its logs carry the display name).
+- Includes JUST-319: svc-metrics reports the server phase (updating/starting/ready).
+
+
 ## [0.14.2] - 2026-12-09
 
 ### Fixed

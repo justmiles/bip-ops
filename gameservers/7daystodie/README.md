@@ -104,5 +104,5 @@ adjust the rules, click **Copy Code**, and set `SDTD_SANDBOX_CODE` to the pasted
 ## Player Count
 
 `svc-metrics` uses the `logregex` strategy: it tracks `GMSG: Player '<name>' joined the game`
-and `GMSG: Player '<name>' left the game` lines in the server log. The name is only used to
-keep the join/leave set balanced; BipOps reports a player count, never names.
+and `GMSG: Player '<name>' left the game` lines in the server log. The name keeps the join/leave set
+balanced and is shown in the BipOps player list (`report_names: true`).

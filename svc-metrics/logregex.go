@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -16,17 +17,19 @@ type logregexStrategy struct {
 	leaveRegex   *regexp.Regexp
 	ready        *ReadyConfig
 	readyPattern *regexp.Regexp
+	reportNames  bool // surface captured keys as player names (opt-in)
 
 	mu          sync.Mutex
 	players     map[string]struct{}
 	serverReady bool
 }
 
-func newLogregexStrategy(logFile, joinPattern, leavePattern string, ready *ReadyConfig) Strategy {
+func newLogregexStrategy(logFile, joinPattern, leavePattern string, reportNames bool, ready *ReadyConfig) Strategy {
 	s := &logregexStrategy{
-		logFile: logFile,
-		players: make(map[string]struct{}),
-		ready:   ready,
+		logFile:     logFile,
+		players:     make(map[string]struct{}),
+		ready:       ready,
+		reportNames: reportNames,
 	}
 	if joinPattern != "" {
 		s.joinRegex = regexp.MustCompile(joinPattern)
@@ -48,9 +51,20 @@ func (s *logregexStrategy) Collect() (Sample, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// Names are opt-in: the capture is often an internal id (e.g. a Steam ID) that
+	// must not reach the UI, so by default only the count is reported.
+	var names []string
+	if s.reportNames {
+		names = make([]string, 0, len(s.players))
+		for n := range s.players {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+	}
+
 	return Sample{
 		ActivePlayerCount: len(s.players),
-		PlayerNames:       nil,
+		PlayerNames:       names,
 		ServerReady:       s.serverReady,
 	}, nil
 }
