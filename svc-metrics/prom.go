@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log/slog"
 	"net/http"
 	"sync/atomic"
 )
@@ -11,16 +10,6 @@ var (
 	atomicPlayerCount atomic.Int64
 	atomicServerReady atomic.Int32
 )
-
-// serveMetrics starts a local Prometheus /metrics endpoint on :9091.
-func serveMetrics() {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/metrics", handleMetrics)
-	slog.Info("metrics endpoint listening", "addr", "127.0.0.1:9091")
-	if err := http.ListenAndServe("127.0.0.1:9091", mux); err != nil {
-		slog.Error("metrics server error", "error", err)
-	}
-}
 
 func handleMetrics(w http.ResponseWriter, _ *http.Request) {
 	count := atomicPlayerCount.Load()

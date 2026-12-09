@@ -104,6 +104,9 @@ COPY gameservers /gameservers
 
 # Copy bip-ops
 COPY bip-ops.sh /usr/bin/bip-ops
+COPY scripts/bip-restore.sh /usr/bin/bip-restore
+COPY scripts/bip-stop-game.sh /usr/bin/bip-stop-game
+RUN chmod +x /usr/bin/bip-restore /usr/bin/bip-stop-game
 
 # Copy svc-metrics binary from builder stage
 COPY --from=svc-metrics-builder /svc-metrics /usr/bin/svc-metrics

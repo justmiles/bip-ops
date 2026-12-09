@@ -1,0 +1,37 @@
+#!/bin/bash
+# Unit test for bip-restore.sh using a temp tree and stubbed stop command.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+T="$(mktemp -d)"
+trap 'rm -rf "$T"' EXIT
+fail() { echo "FAIL: $*"; exit 1; }
+
+mkdir -p "$T/snaps/hourly.0/sub" "$T/live"
+echo old > "$T/snaps/hourly.0/sub/a.txt"
+echo keep > "$T/live/extra.txt"
+echo cur > "$T/live/sub.txt"
+STOPLOG="$T/stop.log"
+cat > "$T/stop.sh" <<STUB
+#!/bin/sh
+test -f $T/maint && echo stopped > $STOPLOG
+STUB
+chmod +x "$T/stop.sh"
+
+export BIPOPS_SNAPSHOT_ROOT="$T/snaps" BIPOPS_SAFETY_ROOT="$T/safety" \
+  BIPOPS_MAINTENANCE_FLAG="$T/maint" BIPOPS_BACKUP_DIRECTORY="$T/live" \
+  BIPOPS_STOP_CMD="$T/stop.sh" \
+  BIPOPS_SKIP_CHOWN=1 BIPOPS_OWNER="$(id -u):$(id -g)"
+
+"$HERE/bip-restore.sh" hourly.0 >/dev/null
+[ -f "$T/live/sub/a.txt" ] || fail "snapshot file not restored"
+[ ! -e "$T/live/extra.txt" ] || fail "extra file not deleted"
+[ -f "$STOPLOG" ] || fail "stop command not run with maintenance flag set"
+[ ! -e "$T/maint" ] || fail "maintenance flag not cleared"
+grep -rq cur "$T"/safety/*/sub.txt || fail "safety snapshot missing"
+
+for bad in "../etc" "hourly" "latest.0; rm" ""; do
+  if "$HERE/bip-restore.sh" "$bad" >/dev/null 2>&1; then fail "accepted bad name '$bad'"; fi
+done
+"$HERE/bip-restore.sh" daily.5 >/dev/null 2>&1 && fail "missing snapshot accepted"
+[ ! -e "$T/maint" ] || fail "flag left after failure"
+echo "PASS"

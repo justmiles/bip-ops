@@ -10,7 +10,21 @@ import (
 
 // BipOpsYAML is the top-level .bip-ops.yaml structure (only fields we need).
 type BipOpsYAML struct {
-	Metrics *MetricsConfig `yaml:"metrics"`
+	Metrics   *MetricsConfig `yaml:"metrics"`
+	BackupDir string         `yaml:"backupdir"`
+}
+
+// loadBackupDir returns the game's backupdir, or "" if unreadable.
+func loadBackupDir(path string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var top BipOpsYAML
+	if yaml.Unmarshal(data, &top) != nil {
+		return ""
+	}
+	return top.BackupDir
 }
 
 // MetricsConfig is the metrics: block in .bip-ops.yaml.

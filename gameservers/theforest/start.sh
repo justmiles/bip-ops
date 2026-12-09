@@ -2,4 +2,10 @@
 
 cd /game
 
-wine /game/TheForestDedicatedServer.exe -batchmode -dedicated -savefolderpath /backups/current/ -configfilepath /backups/current/server.cfg
+# One-time migration from the old /backups/current location
+if [ -d /backups/current/Multiplayer ] && [ ! -d /game/bipops/Multiplayer ]; then
+  mkdir -p /game/bipops
+  cp -a /backups/current/Multiplayer /game/bipops/Multiplayer
+fi
+
+wine /game/TheForestDedicatedServer.exe -batchmode -dedicated -savefolderpath /game/bipops/ -configfilepath /game/bipops/server.cfg

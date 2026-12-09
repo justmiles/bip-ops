@@ -25,6 +25,9 @@ func main() {
 	metricsToken := os.Getenv("BIPOPS_METRICS_TOKEN")
 
 	cfgPath := "/gameservers/" + gameserver + "/.bip-ops.yaml"
+	apiSrv := newAPI(loadAPIConfig(gameserver, loadBackupDir(cfgPath), cfgPath))
+	go serveAPI(apiSrv)
+
 	cfg, err := loadConfig(cfgPath)
 	if err != nil {
 		slog.Warn("config load failed, strategy: none", "error", err)
@@ -37,8 +40,6 @@ func main() {
 	}
 
 	interval := parseDuration(cfg.Interval, 30*time.Second)
-
-	go serveMetrics()
 
 	strat, err := newStrategy(cfg)
 	if err != nil {
@@ -67,6 +68,7 @@ func main() {
 			}
 			slog.Debug("sample", "players", sample.ActivePlayerCount, "ready", sample.ServerReady)
 			updatePrometheus(sample)
+			setAPIPhase(samplePhase(sample.ServerReady))
 			if metricsURL != "" && metricsToken != "" {
 				if err := pushMetrics(metricsURL, metricsToken, sample); err != nil {
 					slog.Warn("push failed", "error", err)

@@ -178,10 +178,10 @@ game: Sons of The Forest
 usewine: true
 usex: true
 steamid: 2465200
-backupdir: /backups/current/Saves/
+backupdir: /game/bipops/Saves/
 configs:
-  "config/dedicatedserver.cfg": "/backups/current/dedicatedserver.cfg"
-  "config/ownerswhitelist.txt": "/backups/current/ownerswhitelist.txt"
+  "config/dedicatedserver.cfg": "/game/bipops/dedicatedserver.cfg"
+  "config/ownerswhitelist.txt": "/game/bipops/ownerswhitelist.txt"
 ```
 
 **Windows Game without GUI (Subsistence):**

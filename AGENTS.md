@@ -206,6 +206,27 @@ The `user` bundle in `s6-overlay/s6-rc.d/user/contents.d/` lists all services th
 - **Backup destination**: `/backups/snapshots/`
 - **On shutdown**: ofelia's `finish` script triggers one final `rsnapshot latest` backup
 
+### Management API (svc-metrics)
+
+`svc-metrics` also serves a management API on the same port as `/metrics` (default
+`127.0.0.1:9091`, override with `BIPOPS_API_ADDR`; optional bearer token `BIPOPS_API_TOKEN`
+protects `/api/*`). It runs even when the metrics strategy is `none`.
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /api/status` | game, phase, players, ready, backupdir, busy |
+| `GET /api/backups` | list snapshots (name, type, time, size) |
+| `POST /api/backups` | back up now (async job, `rsnapshot latest`) |
+| `POST /api/backups/{name}/restore` | async restore job (`scripts/bip-restore.sh`) |
+| `GET /api/backups/{name}/export` | stream tar.gz: `backup/` (snapshot) + `configs/` (generated) |
+| `GET /api/jobs`, `GET /api/jobs/{id}` | job status/output |
+
+Restore sets `/run/bipops-maintenance`, stops the game (`bip-stop-game`), copies current state to
+`/backups/safety/<ts>` (last 3 kept), rsyncs the snapshot over `backupdir` with `--delete`, chowns,
+and clears the flag; `bip-ops.sh` relaunches the game when the flag clears. One job at a time.
+`backupdir` must live under `/game` (never `/backups/current`). Tests: `go test ./...` in
+`svc-metrics` and `scripts/test-bip-restore.sh`.
+
 ## Environment Variables (Global)
 
 | Variable | Default | Description |
