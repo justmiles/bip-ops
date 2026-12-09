@@ -208,9 +208,15 @@ The `user` bundle in `s6-overlay/s6-rc.d/user/contents.d/` lists all services th
 
 ### Management API (svc-metrics)
 
-`svc-metrics` also serves a management API on the same port as `/metrics` (default
-`127.0.0.1:9091`, override with `BIPOPS_API_ADDR`; optional bearer token `BIPOPS_API_TOKEN`
-protects `/api/*`). It runs even when the metrics strategy is `none`.
+`svc-metrics` also serves a management API on the same port as `/metrics`. It runs even when the
+metrics strategy is `none`.
+
+Bind rule (fail closed): with `BIPOPS_API_TOKEN` set, the API listens on all interfaces
+(`0.0.0.0:9091` by default, override with `BIPOPS_API_ADDR`) and every `/api/*` call must carry
+`Authorization: Bearer <token>`. Without a token it is forced to loopback. The platform derives the
+token per server as HMAC-SHA256 of the server id keyed with its runtime secret (falls back to the
+JWT secret) and passes it to the container at provision time. Terraform maps a random static host
+port to the container port; there is no router port forward, so only the private network reaches it.
 
 | Endpoint | Purpose |
 |----------|---------|
