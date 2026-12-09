@@ -4,11 +4,11 @@
 	<!-- Server representation -->
 	<property name="ServerName"				value="{{getenv "SDTD_SERVER_NAME" "BipOps 7 Days to Die Server"}}"/>
 	<property name="ServerDescription"		value="{{getenv "SDTD_SERVER_DESCRIPTION" "A 7 Days to Die server hosted with BipOps"}}"/>
-	<property name="ServerWebsiteURL"		value=""/>
+	<property name="ServerWebsiteURL"		value="{{getenv "SDTD_WEBSITE_URL" ""}}"/>
 	<property name="ServerPassword"			value="{{getenv "SDTD_PASSWORD" ""}}"/>
-	<property name="ServerLoginConfirmationText"	value=""/>
+	<property name="ServerLoginConfirmationText"	value="{{getenv "SDTD_LOGIN_CONFIRMATION_TEXT" ""}}"/>
 	<property name="Region"					value="{{getenv "SDTD_REGION" "NorthAmericaEast"}}"/>
-	<property name="Language"				value="English"/>
+	<property name="Language"				value="{{getenv "SDTD_LANGUAGE" "English"}}"/>
 
 	<!-- Networking -->
 	<property name="ServerPort"				value="{{getenv "SDTD_PORT" "26900"}}"/>
@@ -18,9 +18,9 @@
 
 	<!-- Slots -->
 	<property name="ServerMaxPlayerCount"	value="{{getenv "SDTD_MAX_PLAYERS" "8"}}"/>
-	<property name="ServerReservedSlots"	value="0"/>
-	<property name="ServerAdminSlots"		value="0"/>
-	<property name="ServerMaxAllowedViewDistance"	value="12"/>
+	<property name="ServerReservedSlots"	value="{{getenv "SDTD_RESERVED_SLOTS" "0"}}"/>
+	<property name="ServerAdminSlots"		value="{{getenv "SDTD_ADMIN_SLOTS" "0"}}"/>
+	<property name="ServerMaxAllowedViewDistance"	value="{{getenv "SDTD_VIEW_DISTANCE" "12"}}"/>
 
 	<!-- World -->
 	<property name="GameWorld"				value="{{getenv "SDTD_GAME_WORLD" "Navezgane"}}"/>
@@ -29,19 +29,19 @@
 	<property name="GameName"				value="{{getenv "SDTD_GAME_NAME" "BipOps"}}"/>
 	<property name="GameMode"				value="GameModeSurvival"/>
 
-	<property name="PlayerSafeZoneLevel"	value="5"/>
-	<property name="PlayerSafeZoneHours"	value="5"/>
+	<property name="PlayerSafeZoneLevel"	value="{{getenv "SDTD_SAFE_ZONE_LEVEL" "5"}}"/>
+	<property name="PlayerSafeZoneHours"	value="{{getenv "SDTD_SAFE_ZONE_HOURS" "5"}}"/>
 
 	<!-- Difficulty, loot, zombies, blood moon, XP, day length and death penalty are all encoded in
 	     SandboxCode since V 3.x. Copy a code from the in-game new game screen (Sandbox options). -->
 	<property name="SandboxCode"			value="{{getenv "SDTD_SANDBOX_CODE" "AAAJABJACJADJARFBNC"}}"/>
 
 	<!-- Rules -->
-	<property name="BuildCreate"			value="false"/>
-	<property name="BedrollDeadZoneSize"	value="15"/>
-	<property name="BedrollExpiryTime"		value="45"/>
-	<property name="AllowSpawnNearFriend"	value="2"/>
-	<property name="CameraRestrictionMode"	value="0"/>
+	<property name="BuildCreate"			value="{{getenv "SDTD_BUILD_CREATE" "false"}}"/>
+	<property name="BedrollDeadZoneSize"	value="{{getenv "SDTD_BEDROLL_DEAD_ZONE" "15"}}"/>
+	<property name="BedrollExpiryTime"		value="{{getenv "SDTD_BEDROLL_EXPIRY_DAYS" "45"}}"/>
+	<property name="AllowSpawnNearFriend"	value="{{getenv "SDTD_SPAWN_NEAR_FRIEND" "2"}}"/>
+	<property name="CameraRestrictionMode"	value="{{getenv "SDTD_CAMERA_RESTRICTION" "0"}}"/>
 
 	<!-- Admin / anti-cheat -->
 	<property name="EACEnabled"				value="{{getenv "SDTD_EAC_ENABLED" "true"}}"/>
@@ -51,22 +51,22 @@
 
 	<!-- Gameplay: PvP, land claims -->
 	<property name="PlayerKillingMode"		value="{{getenv "SDTD_PVP_MODE" "3"}}"/>
-	<property name="LandClaimCount"			value="5"/>
-	<property name="LandClaimSize"			value="41"/>
-	<property name="LandClaimDeadZone"		value="30"/>
-	<property name="LandClaimExpiryTime"	value="7"/>
-	<property name="LandClaimDecayMode"		value="0"/>
-	<property name="LandClaimOnlineDurabilityModifier"	value="4"/>
-	<property name="LandClaimOfflineDurabilityModifier"	value="4"/>
-	<property name="LandClaimOfflineDelay"	value="0"/>
+	<property name="LandClaimCount"			value="{{getenv "SDTD_LANDCLAIM_COUNT" "5"}}"/>
+	<property name="LandClaimSize"			value="{{getenv "SDTD_LANDCLAIM_SIZE" "41"}}"/>
+	<property name="LandClaimDeadZone"		value="{{getenv "SDTD_LANDCLAIM_DEAD_ZONE" "30"}}"/>
+	<property name="LandClaimExpiryTime"	value="{{getenv "SDTD_LANDCLAIM_EXPIRY_DAYS" "7"}}"/>
+	<property name="LandClaimDecayMode"		value="{{getenv "SDTD_LANDCLAIM_DECAY_MODE" "0"}}"/>
+	<property name="LandClaimOnlineDurabilityModifier"	value="{{getenv "SDTD_LANDCLAIM_ONLINE_DURABILITY" "4"}}"/>
+	<property name="LandClaimOfflineDurabilityModifier"	value="{{getenv "SDTD_LANDCLAIM_OFFLINE_DURABILITY" "4"}}"/>
+	<property name="LandClaimOfflineDelay"	value="{{getenv "SDTD_LANDCLAIM_OFFLINE_DELAY" "0"}}"/>
 
 	<!-- Performance -->
 	<property name="DynamicMeshEnabled"		value="true"/>
 	<property name="DynamicMeshLandClaimOnly"	value="true"/>
 	<property name="DynamicMeshLandClaimBuffer"	value="3"/>
 	<property name="DynamicMeshMaxItemCache"	value="3"/>
-	<property name="MaxSpawnedZombies"		value="64"/>
-	<property name="MaxSpawnedAnimals"		value="50"/>
+	<property name="MaxSpawnedZombies"		value="{{getenv "SDTD_MAX_ZOMBIES" "64"}}"/>
+	<property name="MaxSpawnedAnimals"		value="{{getenv "SDTD_MAX_ANIMALS" "50"}}"/>
 
 	<!-- Telnet: with no password it only accepts local connections; the port is not published. -->
 	<property name="TelnetEnabled"			value="true"/>

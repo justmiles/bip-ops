@@ -66,6 +66,29 @@ BipOps backs up.
 | `SDTD_PVP_MODE`             | `3`                                        | `0` no killing, `1` kill allies only, `2` kill strangers only, `3` kill everyone |
 | `SDTD_EAC_ENABLED`          | `true`                                     | Easy Anti-Cheat (clients with EAC off cannot join while `true`)              |
 | `SDTD_TELNET_PASSWORD`      | _(empty)_                                  | Telnet password; empty restricts telnet to local connections                 |
+| `SDTD_WEBSITE_URL`          | _(empty)_                                  | Website shown as a clickable link in the server browser                       |
+| `SDTD_LANGUAGE`             | `English`                                  | Primary server language, in English (e.g. `German`)                           |
+| `SDTD_LOGIN_CONFIRMATION_TEXT` | _(empty)_                               | If set, players must confirm this message before joining                      |
+| `SDTD_RESERVED_SLOTS`       | `0`                                        | Slots only usable by players with the required permission level               |
+| `SDTD_ADMIN_SLOTS`          | `0`                                        | Extra slots admins can use when the server is full                            |
+| `SDTD_VIEW_DISTANCE`        | `12`                                       | Max view distance a client may request (6 to 12); high values cost RAM/CPU    |
+| `SDTD_MAX_ZOMBIES`          | `64`                                       | World-wide zombie cap; heavy CPU impact                                       |
+| `SDTD_MAX_ANIMALS`          | `50`                                       | World-wide animal cap                                                         |
+| `SDTD_BUILD_CREATE`         | `false`                                    | Creative/cheat mode                                                           |
+| `SDTD_SAFE_ZONE_LEVEL`      | `5`                                        | Players at or below this level get a spawn safe zone                          |
+| `SDTD_SAFE_ZONE_HOURS`      | `5`                                        | In-game hours the spawn safe zone lasts                                       |
+| `SDTD_SPAWN_NEAR_FRIEND`    | `2`                                        | `0` disabled, `1` always, `2` forest biome only                               |
+| `SDTD_CAMERA_RESTRICTION`   | `0`                                        | `0` free, `1` first person only, `2` third person only                        |
+| `SDTD_BEDROLL_DEAD_ZONE`    | `15`                                       | Zombie-free box radius around a bedroll (blocks)                              |
+| `SDTD_BEDROLL_EXPIRY_DAYS`  | `45`                                       | Real days a bedroll stays active after its owner was last online              |
+| `SDTD_LANDCLAIM_COUNT`      | `5`                                        | Maximum land claims per player                                                |
+| `SDTD_LANDCLAIM_SIZE`       | `41`                                       | Blocks protected by a keystone                                                |
+| `SDTD_LANDCLAIM_DEAD_ZONE`  | `30`                                       | Minimum blocks between keystones                                              |
+| `SDTD_LANDCLAIM_EXPIRY_DAYS` | `7`                                       | Real days offline before claims expire                                        |
+| `SDTD_LANDCLAIM_DECAY_MODE` | `0`                                        | Offline decay: `0` slow, `1` fast, `2` none until expiry                      |
+| `SDTD_LANDCLAIM_ONLINE_DURABILITY` | `4`                                 | Block hardness multiplier in a claim, owner online (`0` = indestructible)     |
+| `SDTD_LANDCLAIM_OFFLINE_DURABILITY` | `4`                                | Block hardness multiplier in a claim, owner offline (`0` = indestructible)    |
+| `SDTD_LANDCLAIM_OFFLINE_DELAY` | `0`                                     | Minutes after logout before a claim switches to offline durability            |
 
 ## Gameplay Rules (Sandbox Code)
 

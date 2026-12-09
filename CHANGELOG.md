@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [0.14.1] - 2026-12-09
+
+### Added
+
+- 7 Days to Die: 23 more settings are now configurable via `SDTD_*` env vars (land claims, zombie/animal caps, view distance, join rules text, website, language, reserved/admin slots, safe zone, bedrolls, creative mode, spawn-near-friend, camera mode). Defaults are unchanged.
+
+
 ## [0.14.0] - 2026-12-08
 
 ### Added
