@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [0.14.2] - 2026-12-09
+
+### Fixed
+
+- 7 Days to Die player count: `logregex` now matches the real `GMSG: Player '<name>' joined/left the game` log lines. The previous `Player connected`/`Player disconnected` patterns never matched, so the count stayed at 0 and idle auto-shutoff could stop a populated server.
+
+
 ## [0.14.1] - 2026-12-09
 
 ### Added

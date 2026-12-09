@@ -99,6 +99,6 @@ adjust the rules, click **Copy Code**, and set `SDTD_SANDBOX_CODE` to the pasted
 
 ## Player Count
 
-`svc-metrics` uses the `logregex` strategy: it counts `Player connected` and
-`Player disconnected` lines in the server log (entity id based, no names or Steam IDs
-are reported).
+`svc-metrics` uses the `logregex` strategy: it tracks `GMSG: Player '<name>' joined the game`
+and `GMSG: Player '<name>' left the game` lines in the server log. The name is only used to
+keep the join/leave set balanced; BipOps reports a player count, never names.

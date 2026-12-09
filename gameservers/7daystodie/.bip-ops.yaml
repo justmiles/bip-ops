@@ -11,11 +11,12 @@ metrics:
   logregex:
     # 7DTD has no Source RCON (telnet is a different protocol) and its A2S query port
     # is not guaranteed to be the game port, so track players from the server log
-    # (stdout -> /var/log/gameserver/current). Both patterns capture the entity id so
-    # the join/leave set stays balanced:
-    #   join:  INF Player connected, entityid=171, name=Foo, pltfmid=Steam_7656..., ...
-    #   leave: INF Player disconnected: EntityID=171, PlayerID='Steam_7656...', ...
-    join_pattern: 'Player connected, entityid=([0-9]+)'
-    leave_pattern: 'Player disconnected: EntityID=([0-9]+)'
+    # (stdout -> /var/log/gameserver/current). The capture is the player name, used
+    # only to keep the join/leave set balanced (svc-metrics reports a count, never
+    # names). Verified against a live V 3.4.0 server:
+    #   join:  GMSG: Player 'justMiles' joined the game
+    #   leave: 2026-12-09T02:57:54 211.840 INF GMSG: Player 'justMiles' left the game
+    join_pattern: "GMSG: Player '(.+)' joined the game"
+    leave_pattern: "GMSG: Player '(.+)' left the game"
   ready:
     log_pattern: 'StartGame done'
