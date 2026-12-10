@@ -2,7 +2,7 @@ game: 7 Days to Die
 usewine: false
 usex: false
 steamid: 294420
-backupdir: /game/sdtd-data
+backupdir: /game/sdtd-data/Saves
 configs:
   "config/serverconfig.xml": "/game/serverconfig.xml"
 metrics:
