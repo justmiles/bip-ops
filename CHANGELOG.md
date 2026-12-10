@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-10
+
+### Changed
+
+- `svc-metrics` starts at container boot and reports `updating`, `starting`, then `ready`, every 5s until ready. Games with no probe, or a probe that never answers, report `ready` without `server_ready`, so they are never shut off as idle.
+- Backup and restore through the management API are refused until the game has been launched.
+
+### Fixed
+
+- Devbox-based games (Minecraft) can start: `devbox` runs as root and drops to `bipops` for the game scripts.
+- Minecraft: `server.properties` renders again (invalid `\:` escape in the template).
+- Minecraft runs on Java 25, which current server releases require.
+
 ## [0.15.0] - 2026-12-09
 
 ### Changed

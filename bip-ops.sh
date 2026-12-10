@@ -48,8 +48,9 @@ fi
 run_game() {
   if [ -f "/gameservers/$BIPOPS_GAMESERVER/devbox.json" ]; then
     cd /gameservers/$BIPOPS_GAMESERVER
-    USER=bipops HOME=/home/bipops s6-setuidgid bipops \
-      devbox run -- /gameservers/$BIPOPS_GAMESERVER/start.sh 2>&1 | s6-log -bp n3 1 /var/log/gameserver
+    # devbox runs as root (it owns the nix store); the game does not.
+    devbox run -- env USER=bipops HOME=/home/bipops s6-setuidgid bipops \
+      /gameservers/$BIPOPS_GAMESERVER/start.sh 2>&1 | s6-log -bp n3 1 /var/log/gameserver
   else
     USER=bipops HOME=/home/bipops s6-setuidgid bipops \
       /gameservers/$BIPOPS_GAMESERVER/start.sh 2>&1 | s6-log -bp n3 1 /var/log/gameserver
@@ -59,6 +60,9 @@ run_game() {
 # The management API restores backups by stopping the game while the
 # maintenance flag exists; relaunch it once the flag is cleared.
 MAINT_FLAG="${BIPOPS_MAINTENANCE_FLAG:-/run/bipops-maintenance}"
+
+# svc-metrics reports "updating" until this exists, then "starting".
+touch "${BIPOPS_GAME_STARTED_FLAG:-/run/bipops-game-started}"
 while true; do
   run_game
   if [ -f "$MAINT_FLAG" ]; then

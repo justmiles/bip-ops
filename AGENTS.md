@@ -19,6 +19,7 @@ Container startup flow (via s6-overlay):
     ├── update-steamcmd   (oneshot) - Update SteamCMD itself
     ├── update-game       (oneshot) - Install/update game via SteamCMD (depends on update-user, update-steamcmd)
     ├── configure-game    (oneshot) - Render gomplate config templates + rsnapshot.conf (depends on update-game)
+    ├── svc-metrics       (longrun) - Reports boot phase and player count (depends on update-user only)
     ├── svc-x11           (longrun) - Xvfb or Xpra for games needing a display (depends on configure-game)
     ├── svc-ofelia         (longrun) - Cron-like scheduler for rsnapshot backups (depends on configure-game)
     └── /usr/bin/bip-ops  (CMD)     - Launches /gameservers/$BIPOPS_GAMESERVER/start.sh as `bipops` user
@@ -137,10 +138,14 @@ the Steamworks-headless problem either.
 ### Metrics (svc-metrics)
 
 The `svc-metrics` s6 service (source: `svc-metrics/`) polls each game for its **active player
-count** (consumed by the idle auto-shutoff feature) and a **server-ready** signal. It reads the
+count** (consumed by the idle auto-shutoff feature) and a **server-ready** signal. It starts at
+boot and reports the phase: `updating` until `bip-ops.sh` launches the game
+(`/run/bipops-game-started`), `starting` until the probe answers, then `ready`. Games with no
+probe, or whose probe never answers, are reported `ready` after a delay with `server_ready:
+false`, which exempts them from idle shutoff. It reads the
 `metrics:` block from the running game's `.bip-ops.yaml` at
 `/gameservers/$BIPOPS_GAMESERVER/.bip-ops.yaml`. With no block, `strategy: none`, or an empty
-strategy, the sidecar stays idle — so add a block to every new game that can report players.
+strategy, only the phase is reported — so add a block to every new game that can report players.
 
 Common keys:
 
@@ -184,7 +189,8 @@ Services live under `s6-overlay/s6-rc.d/`. Each service directory contains:
 - `dependencies.d/` — empty files named after services this depends on
 - `conf.d/` — configuration file templates
 
-The dependency chain is: `update-user` → `update-steamcmd` → `update-game` → `configure-game` → `svc-x11`, `svc-ofelia`
+The dependency chain is: `update-user` → `update-steamcmd` → `update-game` → `configure-game` → `svc-x11`, `svc-ofelia`.
+`svc-metrics` depends only on `update-user`, so it can report while the game installs.
 
 The `user` bundle in `s6-overlay/s6-rc.d/user/contents.d/` lists all services that should start.
 
@@ -224,6 +230,9 @@ port to the container port; there is no router port forward, so only the private
 | `GET /api/backups` | list snapshots (name, type, time, size) |
 | `POST /api/backups` | back up now (async job, `rsnapshot latest`) |
 | `POST /api/backups/{name}/restore` | async restore job (`scripts/bip-restore.sh`) |
+
+Both `POST` routes return 409 until the game has been launched, so neither can run while game
+files are still being installed.
 | `GET /api/backups/{name}/export` | stream tar.gz: `backup/` (snapshot) + `configs/` (generated) |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | job status/output |
 

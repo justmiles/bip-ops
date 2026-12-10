@@ -33,47 +33,33 @@ func main() {
 		slog.Warn("config load failed, strategy: none", "error", err)
 	}
 
-	if cfg == nil || cfg.Strategy == "" || cfg.Strategy == "none" {
-		slog.Info("metrics strategy: none, svc-metrics idle", "game", gameserver)
-		idleUntilSignal()
-		return
-	}
-
-	interval := parseDuration(cfg.Interval, 30*time.Second)
-
-	strat, err := newStrategy(cfg)
-	if err != nil {
-		slog.Error("strategy init failed", "strategy", cfg.Strategy, "error", err)
-		os.Exit(1)
+	r := &reporter{interval: 30 * time.Second, url: metricsURL, token: metricsToken}
+	name := "none"
+	if cfg != nil && cfg.Strategy != "" && cfg.Strategy != "none" {
+		r.interval = parseDuration(cfg.Interval, r.interval)
+		strat, err := newStrategy(cfg)
+		if err != nil {
+			slog.Error("strategy init failed", "strategy", cfg.Strategy, "error", err)
+			os.Exit(1)
+		}
+		r.strat, name = strat, strat.Name()
 	}
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer cancel()
 
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
+	slog.Info("svc-metrics started", "game", gameserver, "strategy", name, "interval", r.interval)
 
-	slog.Info("svc-metrics started", "game", gameserver, "strategy", strat.Name(), "interval", interval)
+	timer := time.NewTimer(0)
+	defer timer.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			slog.Info("svc-metrics stopping")
 			return
-		case <-ticker.C:
-			sample, err := strat.Collect()
-			if err != nil {
-				slog.Warn("collect failed", "strategy", strat.Name(), "error", err)
-				continue
-			}
-			slog.Debug("sample", "players", sample.ActivePlayerCount, "ready", sample.ServerReady)
-			updatePrometheus(sample)
-			setAPIPhase(samplePhase(sample.ServerReady))
-			if metricsURL != "" && metricsToken != "" {
-				if err := pushMetrics(metricsURL, metricsToken, sample); err != nil {
-					slog.Warn("push failed", "error", err)
-				}
-			}
+		case <-timer.C:
+			timer.Reset(r.tick())
 		}
 	}
 }
@@ -85,8 +71,7 @@ func sleepN(n int) {
 
 // idleUntilSignal blocks until the process receives SIGTERM/SIGINT. Unlike a
 // bare `select {}`, it does not trip Go's "all goroutines are asleep - deadlock"
-// panic, so the service idles cleanly (no s6 restart loop) for games with
-// strategy: none until s6 stops the container.
+// panic, so the service idles cleanly (no s6 restart loop) when no game is set.
 func idleUntilSignal() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()

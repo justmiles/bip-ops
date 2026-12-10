@@ -20,6 +20,7 @@ type apiConfig struct {
 	Token        string // optional bearer token for /api/*
 	RestoreCmd   []string
 	BackupCmd    []string
+	StartedFlag  string // backup and restore wait for this file; empty = no wait
 }
 
 // Default listen addresses. With a bearer token configured the API binds on
@@ -39,6 +40,7 @@ func loadAPIConfig(game, backupDir, yamlPath string) *apiConfig {
 		Token:        os.Getenv("BIPOPS_API_TOKEN"),
 		RestoreCmd:   []string{"/usr/bin/bip-restore"},
 		BackupCmd:    []string{"s6-setuidgid", "bipops", "/usr/bin/rsnapshot", "-c", "/etc/rsnapshot.conf", "latest"},
+		StartedFlag:  startedFlag(),
 	}
 }
 
@@ -71,12 +73,26 @@ func (a *api) handler() http.Handler {
 	mux.HandleFunc("GET /metrics", handleMetrics)
 	mux.HandleFunc("GET /api/status", a.auth(a.handleStatus))
 	mux.HandleFunc("GET /api/backups", a.auth(a.handleListBackups))
-	mux.HandleFunc("POST /api/backups", a.auth(a.handleBackupNow))
-	mux.HandleFunc("POST /api/backups/{name}/restore", a.auth(a.handleRestore))
+	mux.HandleFunc("POST /api/backups", a.auth(a.afterLaunch(a.handleBackupNow)))
+	mux.HandleFunc("POST /api/backups/{name}/restore", a.auth(a.afterLaunch(a.handleRestore)))
 	mux.HandleFunc("GET /api/backups/{name}/export", a.auth(a.handleExport))
 	mux.HandleFunc("GET /api/jobs", a.auth(a.handleListJobs))
 	mux.HandleFunc("GET /api/jobs/{id}", a.auth(a.handleGetJob))
 	return mux
+}
+
+// afterLaunch refuses work that reads or writes game files while they are still
+// being installed or updated.
+func (a *api) afterLaunch(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if a.cfg.StartedFlag != "" {
+			if _, err := os.Stat(a.cfg.StartedFlag); err != nil {
+				writeJSON(w, http.StatusConflict, map[string]string{"error": "server is still updating"})
+				return
+			}
+		}
+		next(w, r)
+	}
 }
 
 func (a *api) auth(next http.HandlerFunc) http.HandlerFunc {

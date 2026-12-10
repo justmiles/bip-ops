@@ -6,40 +6,49 @@ import (
 	"time"
 )
 
-// initLogFile is the s6-log output of the init services (configure, update-*).
-const initLogFile = "/var/log/init/current"
+// defaultStartedFlag is touched by bip-ops.sh when it launches the game.
+const defaultStartedFlag = "/run/bipops-game-started"
 
-// initQuietWindow is how long the init log must be silent before the game is
-// considered to be booting rather than still updating.
-const initQuietWindow = 20 * time.Second
+const (
+	// probeTimeout is how long after launch a game whose probe has never
+	// answered is reported ready anyway, so a broken probe cannot leave the
+	// server "starting" forever.
+	probeTimeout = 10 * time.Minute
 
-// samplePhase reports where the game server is in its boot: "ready" once the
-// strategy sees it connectable, "updating" while init services are still
-// writing logs, otherwise "starting".
-//
-// The phase only moves forward (updating -> ready): quiet stretches in the
-// init log while a download runs, or a transient failed probe, must not make
-// it fall back to "starting".
-func samplePhase(ready bool) string {
-	phaseMu.Lock()
-	defer phaseMu.Unlock()
-	if ready {
-		phaseLatch = "ready"
-	}
-	if phaseLatch == "ready" {
-		return "ready"
-	}
-	if phaseLatch == "updating" {
-		return "updating"
-	}
-	if fi, err := os.Stat(initLogFile); err == nil && time.Since(fi.ModTime()) < initQuietWindow {
-		phaseLatch = "updating"
-		return "updating"
-	}
-	return "starting"
-}
+	// noProbeSettle is the same wait for games with no readiness probe.
+	noProbeSettle = 30 * time.Second
+)
 
 var (
 	phaseMu    sync.Mutex
-	phaseLatch string
+	phaseReady bool
 )
+
+func startedFlag() string { return envOr("BIPOPS_GAME_STARTED_FLAG", defaultStartedFlag) }
+
+// bootPhase reports where the game server is in its boot: "updating" until the
+// game is launched, then "starting" until it is "ready". Ready latches, so a
+// transient failed probe cannot move the phase backwards.
+//
+// A "ready" reached by giveUp rather than by a probe says nothing about the
+// player count; callers keep server_ready false for it, which exempts the
+// server from idle shutoff.
+func bootPhase(probeReady bool, giveUp time.Duration) string {
+	phaseMu.Lock()
+	defer phaseMu.Unlock()
+	if probeReady {
+		phaseReady = true
+	}
+	if phaseReady {
+		return "ready"
+	}
+	fi, err := os.Stat(startedFlag())
+	if err != nil {
+		return "updating"
+	}
+	if time.Since(fi.ModTime()) >= giveUp {
+		phaseReady = true
+		return "ready"
+	}
+	return "starting"
+}

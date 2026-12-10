@@ -2,7 +2,7 @@
 
 This directory contains the configuration and scripts for running a Minecraft Java Edition dedicated server using BipOps.
 
-> **Note:** Minecraft is a non-Steam game. The server JAR is downloaded directly from Mojang's version manifest API during the update-game phase. Java 21 is provided via devbox.
+> **Note:** Minecraft is a non-Steam game. The server JAR is downloaded directly from Mojang's version manifest API during the update-game phase. Java 25 is provided via devbox.
 
 ## Quickstart
 
@@ -107,7 +107,7 @@ To override, set `MINECRAFT_JAVA_ARGS` with custom `-Xms`/`-Xmx` flags.
 
 ## Notes
 
-- Minecraft Java Edition requires Java 21. This is provided via devbox (`devbox.json` declares `jdk@21`).
+- Minecraft Java Edition requires Java 25. This is provided via devbox (`devbox.json` declares `jdk@25`).
 - World data is stored at `/game/world` inside the container
 - To pin a specific Minecraft version, set `MINECRAFT_VERSION=1.21.4` (or any valid release version).
 - Operator and whitelist management is done in-game or by editing `ops.json`/`whitelist.json` in the `/game` volume.

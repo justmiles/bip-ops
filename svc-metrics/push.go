@@ -22,7 +22,7 @@ type MetricsPayload struct {
 var httpClient = &http.Client{Timeout: 10 * time.Second}
 
 // pushMetrics encodes the sample as JSON and POSTs it to metricsURL.
-func pushMetrics(metricsURL, token string, s Sample) error {
+func pushMetrics(metricsURL, token string, s Sample, phase string) error {
 	names := s.PlayerNames
 	if names == nil {
 		names = []string{}
@@ -30,7 +30,7 @@ func pushMetrics(metricsURL, token string, s Sample) error {
 	payload := MetricsPayload{
 		ActivePlayerCount: s.ActivePlayerCount,
 		ServerReady:       s.ServerReady,
-		Phase:             samplePhase(s.ServerReady),
+		Phase:             phase,
 		PlayerNames:       names,
 		SampledAt:         time.Now().UTC().Format(time.RFC3339),
 	}

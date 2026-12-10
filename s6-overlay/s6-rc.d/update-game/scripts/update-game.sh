@@ -10,6 +10,8 @@ if [ -f "$GAME_DIR/devbox.json" ]; then
   echo "Installing game dependencies via devbox..."
   cd "$GAME_DIR"
   devbox install
+  # devbox creates this private; the game user needs the packages inside it.
+  chmod -R a+rX "$GAME_DIR/.devbox"
   HAS_DEVBOX=true
   cd /game
 fi
@@ -23,8 +25,8 @@ if [ "$GAME_ID" == "0" ] || [ "$GAME_ID" == "null" ]; then
   if [ -f "$GAME_DIR/install.sh" ]; then
     if [ "$HAS_DEVBOX" == "true" ]; then
       cd "$GAME_DIR"
-      USER=bipops HOME=/home/bipops s6-setuidgid bipops \
-        devbox run -- "$GAME_DIR/install.sh"
+      # devbox runs as root (it owns the nix store); the script does not.
+      devbox run -- env USER=bipops HOME=/home/bipops s6-setuidgid bipops "$GAME_DIR/install.sh"
     else
       USER=bipops HOME=/home/bipops s6-setuidgid bipops \
         "$GAME_DIR/install.sh"
