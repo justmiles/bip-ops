@@ -7,13 +7,18 @@ configs:
   "config/Commands.dat": "/game/Servers/bipops/Server/Commands.dat"
   "config/Config.json": "/game/Servers/bipops/Server/Config.json"
 metrics:
-  strategy: a2s
+  strategy: logregex
   interval: 30s
-  a2s:
-    # Unturned is a Steam dedicated server (appid 1110390) with a Steam A2S query
-    # interface. Per start.sh/README the query port is derived as UNTURNED_PORT + 1
-    # (27015 game -> 27016 query); there is no separate query-port env var, and
-    # svc-metrics resolves query_port_env verbatim (no +1 arithmetic). We point it
-    # at UNTURNED_PORT (the only real port env). a2s is fail-safe: it only ever
-    # reports a real player count, and errors -> "not ready" -> never wrongly stops.
-    query_port_env: UNTURNED_PORT
+  logregex:
+    # Track players from the server log (stdout -> /var/log/gameserver/current).
+    # Verified against a live Unturned server:
+    #   join:  Connecting: PlayerID: 76561198813665297 Name: justMiles Character: justMiles
+    #   leave: Disconnecting: PlayerID: 76561198813665297 Name: justMiles Character: justMiles
+    # The capture is the in-game Character name (a display name, not the Steam ID), so
+    # it is safe to show in the UI and keeps the join/leave set balanced. Matching is
+    # case-sensitive, so "Connecting:" never matches inside "Disconnecting:".
+    join_pattern: 'Connecting: PlayerID: [0-9]+ Name: .* Character: (.+?)\s*$'
+    leave_pattern: 'Disconnecting: PlayerID: [0-9]+ Name: .* Character: (.+?)\s*$'
+    report_names: true
+  ready:
+    log_pattern: 'Loading level: 100%'
