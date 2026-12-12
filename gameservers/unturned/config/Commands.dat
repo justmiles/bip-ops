@@ -18,3 +18,7 @@ Cheats
 {{- if ne $owner "" }}
 Owner {{ $owner }}
 {{- end }}
+{{- $gslt := getenv "UNTURNED_GSLT" "" }}
+{{- if ne $gslt "" }}
+GSLT {{ $gslt }}
+{{- end }}
