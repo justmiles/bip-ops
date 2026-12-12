@@ -177,6 +177,63 @@ itself; each has a fallback default when the var is empty or unset. Reference ex
 - [ ] Create `gameservers/<name>/README.md`
 - [ ] Update `README.md` supported games list with link to new game's README
 - [ ] Test by building the Docker image and running: `docker run -e BIPOPS_GAMESERVER=<name> ...`
+- [ ] Pass the readiness gate: `make verify GAMESERVER=<name>` (proves the port binds, nothing more)
+
+### Lessons From Shipped Games
+
+Each of these cost a full download-and-boot cycle to find. Check them before the first build.
+
+- **Config keys from memory are wrong for new game versions.** Some servers abort on any unknown
+  key (7 Days to Die V3 crashes on "Unknown config option" with a misleading Mono stack). Diff
+  every key in your template against the stock default file the game ships. Get it with
+  `/usr/lib/steamcmd/steamcmd.sh +app_update <appid> validate` inside the container; steamcmd is
+  not on PATH. Grepping the game binary for key names is not reliable.
+- **Unity `-logfile /dev/stdout` fails as the non-root `bipops` user.** Log to a file and
+  `tail -n +1 -F` it to stdout so s6-log and svc-metrics still see the lines.
+- **`logregex` join, leave and ready patterns must come from a real log**, not from memory. A
+  wrong pattern silently reports 0 players, and idle auto-shutoff can then stop a populated
+  server. If you have no live log, say so in the issue and ask for one.
+- **Binary names and paths are guessed wrong** (Core Keeper is `CoreKeeperServer`, no
+  `.x86_64`). Inspect the installed files in a container before writing `start.sh`.
+- **Steam-discovered games need the query port mirrored.** If a game registers with the Steam
+  server list (Icarus, most a2s games), the bipops-ui port for its query port needs
+  `mirror_external = true`, or Steam advertises an unreachable port. Confirm with the
+  `steam-query` skill against the live server. Benign noise like Icarus's
+  `Login() failed: Empty Id` is not the bug.
+- **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
+  `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
+  gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
+
+## Releasing
+
+Releases go through Drone on a git tag. No local Docker login is needed:
+
+```sh
+git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
+```
+
+- Drone publishes `justmiles/bipops:X.Y.Z` **without the `v`**, plus `sha-<short>`.
+  `justmiles/bipops:vX.Y.Z` never exists. bipops-ui HCLs pin the bare `X.Y.Z`.
+- The tag pipeline can show red while `X.Y.Z` did publish (the `X.Y`/`X` alias step is flaky).
+  Check Docker Hub, not the build status:
+  `curl -s https://hub.docker.com/v2/repositories/justmiles/bipops/tags/X.Y.Z | jq .name`.
+- Version bump: minor for a new game or runtime feature, patch for a fix.
+- A release changes nothing for customers until bipops-ui repins the game HCLs to the new tag
+  and applies them to prod (`bipopsd game-configs apply`, see bipops-ui `AGENTS.md`). Existing
+  servers pick up a new image only on their next start.
+- `make publish TAG=X.Y.Z` is the manual fallback and needs Docker Hub credentials.
+
+## Definition of Done
+
+An issue moves to the `completed` column only when every line that applies is true. Otherwise
+leave it in progress and name the open line in the comment.
+
+| Change touches | Done means |
+| -------------- | ---------- |
+| Anything | Committed and pushed to `main`. `make build` succeeded. |
+| A game definition or runtime script | `make verify GAMESERVER=<name>` passes, the image is released (see Releasing), and the tag exists on Docker Hub. |
+| Behavior customers see | bipops-ui pins the new tag for the affected games, the HCL is applied to prod, and a server started on the new image shows the fix in its Loki logs (`{job_name="<server_id>"}`). |
+| A new game | It also needs a real client to join before the catalog issue counts as Human verified. An agent stops at In App and says so. |
 
 ## s6-overlay Service Definitions
 
@@ -280,7 +337,15 @@ and clears the flag; `bip-ops.sh` relaunches the game when the flag clears. One 
 - **Always merge to `main`.** This repo uses trunk-based development: integrate every
   change into the `main` branch. Commit directly to `main` and push to the remote `main`
   branch. This is a non-production project under rapid development, so do not hold work on
-  long-lived side branches.
+  long-lived side branches. Do not open a PR unless the issue asks for one.
+- **Push over HTTPS with `GITHUB_TOKEN`**, not SSH (agent sandboxes have no SSH key or
+  `known_hosts`). Keep the token out of the remote URL:
+  `git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' push https://github.com/justmiles/bip-ops.git HEAD:main`
+  Push a release tag the same way.
+- **Rebase before pushing** (`git fetch origin --tags && git rebase origin/main`). A stale
+  checkout also has stale tags, so fetch tags before picking the next version.
+- **Stage files explicitly.** Several agents may share one working tree. Never `git add -A`.
+- Check `env` for `GITHUB_TOKEN` before reporting that you cannot push.
 
 ## When Viewing External Sites or Documentation
 
