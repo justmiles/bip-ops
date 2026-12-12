@@ -3,13 +3,13 @@
         "Icon": "{{getenv "UNTURNED_BROWSER_ICON" ""}}",
         "Desc_Hint": "{{getenv "UNTURNED_DESCRIPTION" "An Unturned server hosted with BipOps"}}",
         "Desc_Full": "{{getenv "UNTURNED_DESCRIPTION" "An Unturned server hosted with BipOps"}}",
-        "Thumbnail": "{{getenv "UNTURNED_BROWSER_THUMBNAIL" ""}}"
+        "Thumbnail": "{{getenv "UNTURNED_BROWSER_THUMBNAIL" ""}}",
+        "Login_Token": "{{getenv "UNTURNED_GSLT" ""}}"
     },
     "Server": {
         "VAC_Secure": {{getenv "UNTURNED_VAC_SECURE" "true"}},
         "BattlEye_Secure": {{getenv "UNTURNED_BATTLEYE_SECURE" "true"}},
-        "Max_Ping_Milliseconds": {{getenv "UNTURNED_MAX_PING_MS" "1000"}},
-        "Login_Token": "{{getenv "UNTURNED_GSLT" ""}}"
+        "Max_Ping_Milliseconds": {{getenv "UNTURNED_MAX_PING_MS" "1000"}}
     },
     "Gameplay": {
         "PvP": {{getenv "UNTURNED_PVP" "true"}},
