@@ -209,9 +209,14 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 Releases go through Drone on a git tag. No local Docker login is needed:
 
 ```sh
+git fetch origin --tags && git rebase origin/main   # tags must be current
 git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
 ```
 
+- **Every image version is a git tag.** Each `justmiles/bipops:X.Y.Z` must have an annotated
+  `vX.Y.Z` git tag on the commit it was built from, and that commit must be on `origin/main`.
+  Never publish a version any other way.
+- Never move, delete or reuse a pushed tag. If a release is bad, cut the next patch.
 - Drone publishes `justmiles/bipops:X.Y.Z` **without the `v`**, plus `sha-<short>`.
   `justmiles/bipops:vX.Y.Z` never exists. bipops-ui HCLs pin the bare `X.Y.Z`.
 - The tag pipeline can show red while `X.Y.Z` did publish (the `X.Y`/`X` alias step is flaky).
@@ -221,7 +226,8 @@ git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
 - A release changes nothing for customers until bipops-ui repins the game HCLs to the new tag
   and applies them to prod (`bipopsd game-configs apply`, see bipops-ui `AGENTS.md`). Existing
   servers pick up a new image only on their next start.
-- `make publish TAG=X.Y.Z` is the manual fallback and needs Docker Hub credentials.
+- `make publish TAG=X.Y.Z` is the manual fallback for when Drone is down, and needs Docker Hub
+  credentials. Push the matching `vX.Y.Z` git tag first. The fallback does not replace the tag.
 
 ## Definition of Done
 
