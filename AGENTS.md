@@ -345,7 +345,7 @@ and clears the flag; `bip-ops.sh` relaunches the game when the flag clears. One 
 - **Rebase before pushing** (`git fetch origin --tags && git rebase origin/main`). A stale
   checkout also has stale tags, so fetch tags before picking the next version.
 - **Stage files explicitly.** Several agents may share one working tree. Never `git add -A`.
-- Check `env` for `GITHUB_TOKEN` before reporting that you cannot push.
+- Check `[ -n "$GITHUB_TOKEN" ]` (never a bare `env`, which prints secrets) before reporting that you cannot push.
 
 ## When Viewing External Sites or Documentation
 
