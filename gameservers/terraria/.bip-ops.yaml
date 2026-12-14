@@ -1,0 +1,26 @@
+game: Terraria
+usewine: false
+usex: false
+# The Terraria dedicated server ships inside the game's Steam app (105600), which
+# needs an account that owns the game. terraria.org publishes the same server as a
+# free zip, so install.sh downloads that instead of SteamCMD.
+steamid: 0
+backupdir: /game/worlds
+configs:
+  "config/serverconfig.txt": "/game/serverconfig.txt"
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # Terraria has no RCON or A2S, so track players from the server console.
+    # Verified against a live 1.4.6.2 server (protocol Terraria329):
+    #   join:  BipTester has joined.
+    #   leave: BipTester has left.
+    # After a console command the ": " prompt can prefix the next line, so it is
+    # skipped. Chat lines are "<name> text"; names may not start with ":" or "<".
+    join_pattern: '^(?:: )*([^:<].*) has joined\.$'
+    leave_pattern: '^(?:: )*([^:<].*) has left\.$'
+    report_names: true
+  ready:
+    # Printed after the console prompt: ": Server started"
+    log_pattern: 'Server started$'

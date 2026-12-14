@@ -200,6 +200,14 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `mirror_external = true`, or Steam advertises an unreachable port. Confirm with the
   `steam-query` skill against the live server. Benign noise like Icarus's
   `Login() failed: Empty Id` is not the bug.
+- **"Anonymous" in an issue is not proof.** Some servers ship only inside the owned game app
+  (Terraria 105600). If the vendor publishes a free server download, use `steamid: 0` plus an
+  `install.sh` (see `gameservers/terraria`, `gameservers/minecraft`).
+- **Console-driven servers need stdin and a save on stop.** s6 and `bip-stop-game` SIGTERM every
+  process, so a server that only saves on a console `exit` loses progress. Pattern in
+  `gameservers/terraria/start.sh`: feed stdin from a FIFO, start the server in a subshell with
+  `trap '' TERM INT` (ignored signals survive `exec`), and have `start.sh` trap TERM and write
+  `exit` to the FIFO. Prove it by checking the save file mtime after `docker stop`.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

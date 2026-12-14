@@ -24,6 +24,7 @@ Currently, BipOps supports the following games:
 - [**Sons of the Forest**](./gameservers/sonsoftheforest/README.md)
 - [**Subsistence**](./gameservers/subsistence/README.md)
 - [**Starbound**](./gameservers/starbound/README.md)
+- [**Terraria**](./gameservers/terraria/README.md)
 - [**StarRupture**](./gameservers/starrupture/README.md)
 - [**Enshrouded**](./gameservers/enshrouded/README.md)
 - [**Icarus**](./gameservers/icarus/README.md)

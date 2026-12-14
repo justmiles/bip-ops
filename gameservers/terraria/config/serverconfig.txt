@@ -1,0 +1,22 @@
+# Rendered by BipOps (gomplate) from TERRARIA_* environment variables.
+world=/game/worlds/{{getenv "TERRARIA_WORLD_NAME" "BipOps"}}.wld
+worldpath=/game/worlds
+worldname={{getenv "TERRARIA_WORLD_NAME" "BipOps"}}
+autocreate={{getenv "TERRARIA_WORLD_SIZE" "2"}}
+difficulty={{getenv "TERRARIA_DIFFICULTY" "0"}}
+{{- if getenv "TERRARIA_SEED" }}
+seed={{getenv "TERRARIA_SEED"}}
+{{- end }}
+maxplayers={{getenv "TERRARIA_MAX_PLAYERS" "8"}}
+port={{getenv "TERRARIA_PORT" "7777"}}
+{{- if getenv "TERRARIA_PASSWORD" }}
+password={{getenv "TERRARIA_PASSWORD"}}
+{{- end }}
+motd={{getenv "TERRARIA_MOTD" "Welcome to a BipOps Terraria server!"}}
+secure={{getenv "TERRARIA_SECURE" "1"}}
+language={{getenv "TERRARIA_LANGUAGE" "en-US"}}
+npcstream={{getenv "TERRARIA_NPC_STREAM" "60"}}
+upnp=0
+priority=1
+worldrollbackstokeep={{getenv "TERRARIA_WORLD_ROLLBACKS" "2"}}
+banlist=/game/worlds/banlist.txt
