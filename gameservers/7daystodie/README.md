@@ -106,3 +106,12 @@ adjust the rules, click **Copy Code**, and set `SDTD_SANDBOX_CODE` to the pasted
 `svc-metrics` uses the `logregex` strategy: it tracks `GMSG: Player '<name>' joined the game`
 and `GMSG: Player '<name>' left the game` lines in the server log. The name keeps the join/leave set
 balanced and is shown in the BipOps player list (`report_names: true`).
+
+## Known Log Noise
+
+Every boot logs about 100 lines like
+`ERROR: Shader Game Particles/shader_gas_lit shader is not supported on this GPU (none of subshaders/fallbacks are suitable)`,
+and a few more as assets stream in. They are harmless. The server runs with `-batchmode -nographics`
+(the same flags as the shipped `startserver.sh`), so Unity has a null graphics device and cannot compile
+any client shader. The server never renders, so nothing is lost. Do not drop `-nographics` to silence
+them: that would need a real or virtual display for no gain.
