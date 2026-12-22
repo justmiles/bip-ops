@@ -69,6 +69,7 @@ BipOps backs up.
 | `SDTD_SANDBOX_CODE`        | `AAAJABJACJADJARFBNC`                      | Difficulty, loot, zombie, blood moon, XP and day-length rules as one code (default: Adventurer). See below |
 | `SDTD_PVP_MODE`             | `3`                                        | `0` no killing, `1` kill allies only, `2` kill strangers only, `3` kill everyone |
 | `SDTD_EAC_ENABLED`          | `true`                                     | Easy Anti-Cheat (clients with EAC off cannot join while `true`)              |
+| `SDTD_CROSSPLATFORM`        | `EOS`                                      | `None` runs Steam-only (no EOS/crossplay); EOS outage workaround, pair with EAC off |
 | `SDTD_TELNET_PASSWORD`      | _(empty)_                                  | Telnet password; empty restricts telnet to local connections                 |
 | `SDTD_WEBSITE_URL`          | _(empty)_                                  | Website shown as a clickable link in the server browser                       |
 | `SDTD_LANGUAGE`             | `English`                                  | Primary server language, in English (e.g. `German`)                           |
