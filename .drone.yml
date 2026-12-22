@@ -51,7 +51,7 @@ steps:
           tag)
             echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
             docker push "$REPO:$SHA"
-            V="${DRONE_TAG#v}"; MIN="${V%.*}"; MAJ="${V%%.*}"
+            V="${DRONE_TAG#v}"; MIN="$${V%.*}"; MAJ="$${V%%.*}"
             for t in "$V" "$MIN" "$MAJ"; do
               docker tag "$REPO:$SHA" "$REPO:$t" && docker push "$REPO:$t"
             done ;;
