@@ -81,7 +81,7 @@ Values are written to an INI file, so `"`, `\`, `;` and `#` are removed from nam
   nothing and logs nothing, and it has no console or RCON to ask for a save. Progress since the
   last autosave is lost on a stop or restart.
 - **An empty world is never saved.** With no player ever connected, nothing is written to
-  `SaveGames` (watched for over 30 minutes, 2026-12-24). The autosave interval with players online
+  `SaveGames` (watched for 14 and 10 minutes in two boots, 2026-12-24). The autosave interval with players online
   is not documented; measure it in the first real-client test.
 - Backups (`backupdir`) cover `/game/WRSH/Saved` (SaveGames and Config) and exclude `Logs/` and
   `Crashes/`.
@@ -102,7 +102,7 @@ call stacks (about 13,000 lines per boot) and verbose Steam sockets lines. Anyth
 
 ## Resource Use (measured 2026-12-24, empty server)
 
-The process RSS reads about 9.7 GB because Wine maps the 12 GB of `.pak` files; use the cgroup
-figure instead. The cgroup charge was 3.6 GB right after boot and kept growing with nobody online
-(about 5 GB anonymous memory after 10 minutes, peak 7.2 GB including the SteamCMD validate). Idle
-CPU is about half of one core. Boot takes about 90 seconds after the files are installed.
+About 9.5 GB of anonymous memory (cgroup peak 9.9 GB) with nobody online: it climbs from about
+3.6 GB at boot to 9.5 GB within 5 minutes, then stays flat (sampled every minute for 10 minutes).
+Players add more on top. Idle CPU starts near 0.7 of one core and settles around 0.35. Boot takes
+about 90 seconds after the files are installed. Plan for at least 12 GB.

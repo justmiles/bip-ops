@@ -323,8 +323,6 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   the noise instead. UE also rewrites `Game.ini` at boot keeping only values that differ from its
   defaults (`;METADATA=(Diff=true...)`), so a managed key vanishing from the file is normal: merge
   the keys again on every start.
-- **Measure memory with `docker stats`, not `ps` RSS.** UE/Wine maps its `.pak` files, so RSS showed
-  9.7 GB for No One Survived while the cgroup charge was about 3.6 GB.
 - **Not every Wine server needs X.** Abiotic Factor (UE5) runs under distro Wine with `usex: false`
   and `unset DISPLAY`. Try headless first; it saves the Xvfb process.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
