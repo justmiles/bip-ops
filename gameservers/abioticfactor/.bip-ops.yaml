@@ -1,0 +1,22 @@
+game: Abiotic Factor
+usewine: true
+usex: false
+# Abiotic Factor Dedicated Server (Windows only, anonymous SteamCMD, ~3.3 GB).
+steamid: 2857200
+# Saved/SaveGames/Server holds Worlds/<WorldSaveName>/ (world, players,
+# SandboxSettings.ini) and Admin.ini; Saved/Config holds the engine settings.
+# Logs, crash dumps and the mod.io download cache stay out of the backup.
+# (A deeper backupdir such as Saved/SaveGames would be created by root on the
+# first boot, leaving Saved/ unwritable for the game.)
+backupdir: /game/AbioticFactor/Saved
+backupexcludes:
+  - Logs/
+  - Crashes/
+  - mod.io/
+configs: {}
+metrics:
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: ABIOTICFACTOR_QUERY_PORT
+    port: 27015  # same fallback as start.sh

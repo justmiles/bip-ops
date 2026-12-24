@@ -306,6 +306,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **A game's own control/admin CLI can beat A2S for player counts.** Everlast's query port answers A2S
   only while the server is listed; `Raptor.Game --admin status` reads a local control socket. Poll it
   from `start.sh` and print a `count_pattern` line on change (`gameservers/everlast/start.sh`).
+- **`configure-game` creates `backupdir` as root with `mkdir -p`** and chowns only the leaf. If the
+  game has not made the parent dirs yet (fresh install), they stay root-owned and the game cannot
+  write next to them (Abiotic Factor: `mkdir .../Saved/Logs: Permission denied`). Point `backupdir`
+  at a dir the game creates first, or at its parent, and use `backupexcludes` for the logs.
+- **Not every Wine server needs X.** Abiotic Factor (UE5) runs under distro Wine with `usex: false`
+  and `unset DISPLAY`. Try headless first; it saves the Xvfb process.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

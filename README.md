@@ -72,6 +72,7 @@ Currently, BipOps supports the following games:
 - [**Turbo Sliders Unlimited**](./gameservers/turbosliders/README.md)
 - [**Puck**](./gameservers/puck/README.md)
 - [**Everlast: Undying Tale**](./gameservers/everlast/README.md)
+- [**Abiotic Factor**](./gameservers/abioticfactor/README.md)
 
 Each game has its own configuration and management scripts.
 
