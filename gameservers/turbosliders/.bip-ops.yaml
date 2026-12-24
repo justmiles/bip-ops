@@ -1,0 +1,21 @@
+game: Turbo Sliders Unlimited
+usewine: false
+usex: false
+# Anonymous dedicated server app; the game itself is 1478340.
+steamid: 1815810
+# Settings (game.json), admins, custom Levels/Vehicles/LevelLists and setup scripts.
+# start.sh moves the game's own logs out of this folder (config/Logs is a symlink to
+# /game/tsu-logs), so backups and restores skip them.
+backupdir: /game/config
+configs: {}
+metrics:
+  # The Steam query port answers A2S_INFO directly (no challenge) with the live
+  # player count, e.g. "BipTest ... Turbo Sliders Unlimited ... 0/20" on 0.0.0.109.
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: TSU_QUERY_PORT
+    port: 7756
+  ready:
+    # Game log line once the host socket is open: "Host created, listening to port 7755."
+    log_pattern: 'Host created, listening to port'

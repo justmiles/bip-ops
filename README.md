@@ -68,6 +68,7 @@ Currently, BipOps supports the following games:
 - [**Beasts of Bermuda**](./gameservers/beastsofbermuda/README.md)
 - [**American Truck Simulator**](./gameservers/americantrucksimulator/README.md)
 - [**Euro Truck Simulator 2**](./gameservers/eurotrucksimulator2/README.md)
+- [**Turbo Sliders Unlimited**](./gameservers/turbosliders/README.md)
 
 Each game has its own configuration and management scripts.
 

@@ -264,6 +264,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   A rejected `server_logon_token` makes the server exit ("Steam log on failed - code 8"); the
   launcher retries without it. ETS2 (`gameservers/eurotrucksimulator2`) reuses `scs-server.sh` with its
   own arguments; the Pelican egg repo's December 2022 map exports still load on 1.62s for both.
+- **Unity servers die on SIGTERM, and a *pending* blocked TERM can crash their exit** (Turbo Sliders
+  Unlimited). An inherited ignore does not survive; blocking does, and `/quit` (via the game's
+  `autorun.src` file) still aborts the session and saves, but the process then segfaults in teardown.
+  Check that the save happens before the crash, and set `ulimit -c 0` in `start.sh`: the host's
+  `core_pattern` pipes cores to systemd-coredump, so every stop would dump one on the Nomad host.
+- **Steamworks `InitGameServer returned false` on a native server** usually means steamclient.so is
+  not in `~/.steam/sdk64`; symlink the copy the game or SteamCMD ships (`gameservers/turbosliders`).
+- **rsnapshot has no per-game excludes.** To keep logs out of a `backupdir`, move the log folder
+  elsewhere and leave a symlink (rsync copies the link). See `gameservers/turbosliders/start.sh`.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
