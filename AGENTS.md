@@ -240,6 +240,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **.NET servers** (CryoFall): install the runtime into `/game/.dotnet` from `start.sh` with a pinned
   version and sha512 rather than growing the image. The .NET host handles SIGTERM itself
   (an inherited ignore does not survive), so check the game's own shutdown path first.
+- **The image's `awk` is mawk, which block-buffers its input on a pipe.** A log filter like
+  `> >(exec awk '...')` then shows nothing until 4 KB of output piles up, and readiness never
+  fires. Use `awk -W interactive` (and `fflush()` after `print`). See `gameservers/archean/start.sh`.
+- **No leave line in the log? Poll the console.** Archean logs joins only. Its `start.sh` writes
+  `list` plus an unknown command to the console FIFO every 30s; the unknown-command error marks
+  the end of the reply, and an awk filter turns the reply into one `count_pattern` line.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

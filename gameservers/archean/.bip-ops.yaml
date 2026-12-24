@@ -1,0 +1,22 @@
+game: Archean
+usewine: false
+usex: false
+# Archean Dedicated Server (anonymous SteamCMD), native Linux.
+steamid: 3557220
+# server.ini, admins.txt, blacklist.txt and every world (worlds/<name>) live here.
+backupdir: /game/Archean-data
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # Archean logs a join line ("Player <name> [ <id> ] connected from <ip>")
+    # but no leave line, so join/leave counting cannot work. start.sh instead
+    # sends the console command "list" every 30s and its output filter turns the
+    # reply into one line, printed when the count changes and every 10 minutes:
+    #   BipOps players online: 0
+    # Verified with the 0-player reply ("Connected players:" / "No player
+    # connected") on server build 148; the per-player rows are indented lines.
+    count_pattern: '^BipOps players online: ([0-9]+)$'
+  ready:
+    # "Server Info [2026-12-24 06:36:35] Server started"
+    log_pattern: '\] Server started$'
