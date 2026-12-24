@@ -60,14 +60,20 @@ run_game() {
 # The management API restores backups by stopping the game while the
 # maintenance flag exists; relaunch it once the flag is cleared.
 MAINT_FLAG="${BIPOPS_MAINTENANCE_FLAG:-/run/bipops-maintenance}"
+# bip-restore also leaves this marker before it stops the game. A small restore
+# can clear MAINT_FLAG before run_game returns (the log pipeline is still
+# draining), so the marker is what tells this loop the stop was not a real exit.
+RELAUNCH_FLAG="${BIPOPS_RELAUNCH_FLAG:-/run/bipops-relaunch}"
+rm -f "$RELAUNCH_FLAG"
 
 # svc-metrics reports "updating" until this exists, then "starting".
 touch "${BIPOPS_GAME_STARTED_FLAG:-/run/bipops-game-started}"
 while true; do
   run_game
-  if [ -f "$MAINT_FLAG" ]; then
+  if [ -f "$MAINT_FLAG" ] || [ -f "$RELAUNCH_FLAG" ]; then
     echo "Game stopped for maintenance, waiting..."
     while [ -f "$MAINT_FLAG" ]; do sleep 1; done
+    rm -f "$RELAUNCH_FLAG"
     echo "Maintenance finished, restarting game"
     continue
   fi

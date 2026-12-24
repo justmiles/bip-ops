@@ -1,0 +1,26 @@
+game: "RuneScape: Dragonwilds"
+usewine: false
+usex: false
+steamid: 4019830
+# Saved/ holds the world saves (SaveGames/), DedicatedServer.ini (Config/LinuxServer/,
+# with the server-written ServerGuid and admin list) and ServerModerationData.json (bans).
+# The EOS download cache, the SPUD cache, logs and crash dumps are left out.
+backupdir: /game/RSDragonwilds/Saved
+backupexcludes:
+  - PersistentDownloadDir/
+  - SpudCache/
+  - Logs/
+  - Crashes/
+# No configs: start.sh merges the managed keys into DedicatedServer.ini in place,
+# because the server writes its own keys (ServerGuid, AdminList) to the same file.
+configs: {}
+metrics:
+  # No reliable player source yet:
+  # - no RCON and no known console commands; no Steam A2S (the server advertises via Epic Online Services).
+  # - logregex: no join/leave lines from a real client yet, and a guessed pattern that reports
+  #   0 players could let idle auto-shutoff stop a populated server.
+  # Boot is complete when the log shows "LogNetworkMatchmaker: START SESSION - Success"
+  # (verified on 1.1.0.3, build 271428). Add it as ready.log_pattern with a logregex block
+  # once a join test provides real join/leave lines.
+  strategy: none
+  interval: 30s

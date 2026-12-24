@@ -63,6 +63,7 @@ Currently, BipOps supports the following games:
 - [**Frozen Flame**](./gameservers/frozenflame/README.md)
 - [**CryoFall**](./gameservers/cryofall/README.md)
 - [**Squad 44**](./gameservers/squad44/README.md)
+- [**RuneScape: Dragonwilds**](./gameservers/dragonwilds/README.md)
 - [**Archean**](./gameservers/archean/README.md)
 - [**Astro Colony**](./gameservers/astrocolony/README.md)
 - [**Beasts of Bermuda**](./gameservers/beastsofbermuda/README.md)

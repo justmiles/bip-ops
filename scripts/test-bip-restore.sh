@@ -18,7 +18,7 @@ STUB
 chmod +x "$T/stop.sh"
 
 export BIPOPS_SNAPSHOT_ROOT="$T/snaps" BIPOPS_SAFETY_ROOT="$T/safety" \
-  BIPOPS_MAINTENANCE_FLAG="$T/maint" BIPOPS_BACKUP_DIRECTORY="$T/live" \
+  BIPOPS_MAINTENANCE_FLAG="$T/maint" BIPOPS_RELAUNCH_FLAG="$T/relaunch" BIPOPS_BACKUP_DIRECTORY="$T/live" \
   BIPOPS_STOP_CMD="$T/stop.sh" \
   BIPOPS_SKIP_CHOWN=1 BIPOPS_OWNER="$(id -u):$(id -g)"
 
@@ -27,7 +27,25 @@ export BIPOPS_SNAPSHOT_ROOT="$T/snaps" BIPOPS_SAFETY_ROOT="$T/safety" \
 [ ! -e "$T/live/extra.txt" ] || fail "extra file not deleted"
 [ -f "$STOPLOG" ] || fail "stop command not run with maintenance flag set"
 [ ! -e "$T/maint" ] || fail "maintenance flag not cleared"
+[ -e "$T/relaunch" ] || fail "relaunch marker not left for bip-ops.sh"
 grep -rq cur "$T"/safety/*/sub.txt || fail "safety snapshot missing"
+
+# backupexcludes: excluded paths survive the restore and stay out of the safety copy.
+mkdir -p "$T/live/SpudCache"
+echo cache > "$T/live/SpudCache/c.bin"
+printf 'backupdir: %s\nbackupexcludes:\n  - SpudCache/\n' "$T/live" > "$T/game.yaml"
+BIPOPS_YAML="$T/game.yaml" "$HERE/bip-restore.sh" hourly.0 >/dev/null
+[ -f "$T/live/SpudCache/c.bin" ] || fail "excluded path deleted by restore"
+[ -f "$T/live/sub/a.txt" ] || fail "snapshot file not restored with excludes"
+# shellcheck disable=SC2012
+[ ! -e "$(ls -1d "$T"/safety/*/ | sort | tail -1)SpudCache" ] || fail "excluded path copied to safety snapshot"
+
+# rsnapshot layout: --relative puts the full backupdir path inside the snapshot.
+mkdir -p "$T/snaps/latest.0/${T#/}/live/rel"
+echo rel > "$T/snaps/latest.0/${T#/}/live/rel/r.txt"
+"$HERE/bip-restore.sh" latest.0 >/dev/null
+[ -f "$T/live/rel/r.txt" ] || fail "relative snapshot not restored from its backupdir subtree"
+[ ! -e "$T/live/${T#/}" ] && [ ! -e "$T/live/tmp" ] || fail "relative snapshot nested inside backupdir"
 
 for bad in "../etc" "hourly" "latest.0; rm" ""; do
   if "$HERE/bip-restore.sh" "$bad" >/dev/null 2>&1; then fail "accepted bad name '$bad'"; fi
