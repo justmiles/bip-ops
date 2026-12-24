@@ -186,6 +186,8 @@ wrong fallback leaves the server `starting` for 10 minutes and reports no player
 - [ ] Update `README.md` supported games list with link to new game's README
 - [ ] Test by building the Docker image and running: `docker run -e BIPOPS_GAMESERVER=<name> ...`
 - [ ] Pass the readiness gate: `make verify GAMESERVER=<name>` (proves the port binds, nothing more)
+  with `VERIFY_ARGS="--port <game port>"`. Without `--port` the gate passes on svc-metrics' port
+  9091 before the game starts, so it proves nothing.
 
 ### Lessons From Shipped Games
 
@@ -315,6 +317,9 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   game has not made the parent dirs yet (fresh install), they stay root-owned and the game cannot
   write next to them (Abiotic Factor: `mkdir .../Saved/Logs: Permission denied`). Point `backupdir`
   at a dir the game creates first, or at its parent, and use `backupexcludes` for the logs.
+  7 Days to Die has this bug (backupdir `/game/sdtd-data/Saves`, `start.sh` writes
+  `/game/sdtd-data/server.log`): a fresh server exits on first boot with "Permission denied"
+  (0.18.0 and 0.35.0, JUST-33). The next boot works because `update-user` chowns `/game`.
 - **Not every Wine server needs X.** Abiotic Factor (UE5) runs under distro Wine with `usex: false`
   and `unset DISPLAY`. Try headless first; it saves the Xvfb process.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
