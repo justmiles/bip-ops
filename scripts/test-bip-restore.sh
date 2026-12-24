@@ -47,6 +47,21 @@ echo rel > "$T/snaps/latest.0/${T#/}/live/rel/r.txt"
 [ -f "$T/live/rel/r.txt" ] || fail "relative snapshot not restored from its backupdir subtree"
 [ ! -e "$T/live/${T#/}" ] && [ ! -e "$T/live/tmp" ] || fail "relative snapshot nested inside backupdir"
 
+# Stopping the game also stops ofelia, and a backup can run while the game stops
+# (rsnapshot rotates latest.0 -> latest.1 and writes the current, possibly broken,
+# state as the new latest.0). The restore must use the snapshot as it was when chosen.
+echo broken > "$T/live/rel/r.txt"
+cat > "$T/stop-rotate.sh" <<STUB
+#!/bin/sh
+mv "$T/snaps/latest.0" "$T/snaps/latest.1"
+mkdir -p "$T/snaps/latest.0/${T#/}"
+cp -a "$T/live" "$T/snaps/latest.0/${T#/}/live"
+STUB
+chmod +x "$T/stop-rotate.sh"
+BIPOPS_STOP_CMD="$T/stop-rotate.sh" "$HERE/bip-restore.sh" latest.0 >/dev/null
+[ "$(cat "$T/live/rel/r.txt")" = rel ] || fail "restore used a snapshot written while the game stopped"
+[ -z "$(ls -Ad "$T"/.restore-staging-* 2>/dev/null)" ] || fail "restore staging left behind"
+
 for bad in "../etc" "hourly" "latest.0; rm" ""; do
   if "$HERE/bip-restore.sh" "$bad" >/dev/null 2>&1; then fail "accepted bad name '$bad'"; fi
 done
