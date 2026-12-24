@@ -78,6 +78,10 @@ type LogregexConfig struct {
 	// other internal identifier (default false = count only).
 	ReportNames bool   `yaml:"report_names"`
 	LogFile     string `yaml:"log_file"`
+	// CountPattern, when set, takes the player count from the first capture group
+	// of the latest matching line (e.g. CryoFall's "players_online_count: 0 (1)").
+	// It overrides the join/leave tally; join/leave patterns become optional.
+	CountPattern string `yaml:"count_pattern"`
 }
 
 // ReadyConfig holds the ready: sub-block.

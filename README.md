@@ -61,6 +61,7 @@ Currently, BipOps supports the following games:
 - [**Stationeers**](./gameservers/stationeers/README.md)
 - [**Rising World**](./gameservers/risingworld/README.md)
 - [**Frozen Flame**](./gameservers/frozenflame/README.md)
+- [**CryoFall**](./gameservers/cryofall/README.md)
 
 Each game has its own configuration and management scripts.
 

@@ -61,7 +61,7 @@ func newStrategy(cfg *MetricsConfig) (Strategy, error) {
 		if logFile == "" {
 			logFile = "/var/log/gameserver/current"
 		}
-		return newLogregexStrategy(logFile, cfg.Logregex.JoinPattern, cfg.Logregex.LeavePattern, cfg.Logregex.ReportNames, cfg.Ready), nil
+		return newLogregexCountStrategy(logFile, cfg.Logregex.JoinPattern, cfg.Logregex.LeavePattern, cfg.Logregex.CountPattern, cfg.Logregex.ReportNames, cfg.Ready), nil
 
 	case "http":
 		if cfg.HTTP == nil {

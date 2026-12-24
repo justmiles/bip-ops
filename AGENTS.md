@@ -159,7 +159,7 @@ Pick exactly one strategy sub-block:
 |----------|-----------|------|----------|
 | `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers) or `count_regex` (first capture group is the count, e.g. `(\d+) players online`), `port_env` + `port` fallback (default `25575`), `password_env` + `password` fallback, `password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame) | The game exposes RCON |
 | `a2s` | `a2s:` | `query_port_env` (default `27015`) | Steam/Source game with an A2S query port |
-| `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`) | No RCON/A2S — tail the log for join/leave events |
+| `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`), `count_pattern` (first capture group of the latest matching line is the count; overrides join/leave, e.g. `gameservers/cryofall`) | No RCON/A2S — tail the log for join/leave events or a periodic online count |
 | `http` | `http:` | `players_field` (required, numeric top-level JSON field), `port_env`, `port` (default `8080`), `path` (default `/`) | The game serves a local JSON status endpoint. A 200 with the field also marks the server ready |
 
 `report_names: true` shows the join/leave capture group as the player name in the BipOps player list. Leave it
@@ -229,6 +229,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   port to clear (see `gameservers/risingworld/start.sh`).
 - **`pkill -f`/`pgrep -f` inside `docker exec bash -c '...'` matches the bash -c itself** and
   kills your own shell (exit 143). Use `pgrep <exact process name>` or anchor with `^`.
+- **A save on stop has about 3 seconds.** On container stop s6 sends TERM to everything and
+  KILL `S6_KILL_GRACETIME` ms later (default 3000; a fixed wait, so raising it slows every stop of
+  that container). Nomad's own default `kill_timeout` is 5s. CryoFall saves on SIGTERM but needs
+  about 5s to compress the save, so its bipops-ui HCL sets `S6_KILL_GRACETIME=15000`. Time a stop
+  with `docker stop -t 30` and compare the save mtime; a test without s6 (bare `docker run bash`)
+  hides this.
+- **.NET servers** (CryoFall): install the runtime into `/game/.dotnet` from `start.sh` with a pinned
+  version and sha512 rather than growing the image. The .NET host handles SIGTERM itself
+  (an inherited ignore does not survive), so check the game's own shutdown path first.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

@@ -1,0 +1,22 @@
+game: CryoFall
+usewine: false
+usex: false
+# CryoFall Dedicated Server (anonymous SteamCMD). It is a .NET 6 app; start.sh
+# installs the .NET 6 runtime under /game/.dotnet so the shared image stays small.
+steamid: 1061710
+# Saves, settings, rates, mods config and the server icon all live here.
+backupdir: /game/Data
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # CryoFall logs no stable join/leave lines at the default log level, but it
+    # prints performance stats every 20 seconds, including
+    #   **players_online_count: 0 (0)
+    # in "average (highest)" form over the window. The highest value is used so a
+    # player who was on during the window keeps the server out of idle shutoff.
+    # Captured from a live v1.33.1.15 server (0 players).
+    count_pattern: '^\*\*players_online_count: [0-9.]+ \(([0-9]+)'
+  ready:
+    # "UDPServer: Socket-server listening on 0.0.0.0:6000 (UDP)"
+    log_pattern: 'UDPServer: Socket-server listening on '

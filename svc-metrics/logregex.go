@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -18,13 +19,23 @@ type logregexStrategy struct {
 	ready        *ReadyConfig
 	readyPattern *regexp.Regexp
 	reportNames  bool // surface captured keys as player names (opt-in)
+	// countRegex, when set, reads the player count from the first capture group
+	// of the latest matching line (servers that log a periodic online count
+	// instead of join/leave events). It overrides the join/leave tally.
+	countRegex *regexp.Regexp
 
 	mu          sync.Mutex
 	players     map[string]struct{}
+	count       int
 	serverReady bool
 }
 
 func newLogregexStrategy(logFile, joinPattern, leavePattern string, reportNames bool, ready *ReadyConfig) Strategy {
+	return newLogregexCountStrategy(logFile, joinPattern, leavePattern, "", reportNames, ready)
+}
+
+// newLogregexCountStrategy is newLogregexStrategy plus an optional count_pattern.
+func newLogregexCountStrategy(logFile, joinPattern, leavePattern, countPattern string, reportNames bool, ready *ReadyConfig) Strategy {
 	s := &logregexStrategy{
 		logFile:     logFile,
 		players:     make(map[string]struct{}),
@@ -36,6 +47,9 @@ func newLogregexStrategy(logFile, joinPattern, leavePattern string, reportNames 
 	}
 	if leavePattern != "" {
 		s.leaveRegex = regexp.MustCompile(leavePattern)
+	}
+	if countPattern != "" {
+		s.countRegex = regexp.MustCompile(countPattern)
 	}
 	if ready != nil && ready.LogPattern != "" {
 		s.readyPattern = regexp.MustCompile(ready.LogPattern)
@@ -62,8 +76,12 @@ func (s *logregexStrategy) Collect() (Sample, error) {
 		sort.Strings(names)
 	}
 
+	count := len(s.players)
+	if s.countRegex != nil {
+		count = s.count
+	}
 	return Sample{
-		ActivePlayerCount: len(s.players),
+		ActivePlayerCount: count,
 		PlayerNames:       names,
 		ServerReady:       s.serverReady,
 	}, nil
@@ -138,6 +156,14 @@ func (s *logregexStrategy) processLine(line string) {
 
 	if s.readyPattern != nil && s.readyPattern.MatchString(line) {
 		s.serverReady = true
+	}
+
+	if s.countRegex != nil {
+		if m := s.countRegex.FindStringSubmatch(line); len(m) > 1 {
+			if n, err := strconv.Atoi(m[1]); err == nil && n >= 0 {
+				s.count = n
+			}
+		}
 	}
 
 	if s.joinRegex != nil {
