@@ -313,13 +313,18 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **A game's own control/admin CLI can beat A2S for player counts.** Everlast's query port answers A2S
   only while the server is listed; `Raptor.Game --admin status` reads a local control socket. Poll it
   from `start.sh` and print a `count_pattern` line on change (`gameservers/everlast/start.sh`).
-- **`configure-game` creates `backupdir` as root with `mkdir -p`** and chowns only the leaf. If the
-  game has not made the parent dirs yet (fresh install), they stay root-owned and the game cannot
-  write next to them (Abiotic Factor: `mkdir .../Saved/Logs: Permission denied`). Point `backupdir`
-  at a dir the game creates first, or at its parent, and use `backupexcludes` for the logs.
-  7 Days to Die has this bug (backupdir `/game/sdtd-data/Saves`, `start.sh` writes
-  `/game/sdtd-data/server.log`): a fresh server exits on first boot with "Permission denied"
-  (0.18.0 and 0.35.0, JUST-33). The next boot works because `update-user` chowns `/game`.
+- **`configure-game` used to create `backupdir` as root with `mkdir -p`** and chown only the leaf, so
+  parent dirs a fresh install had not made yet stayed root-owned (Abiotic Factor: `mkdir .../Saved/Logs:
+  Permission denied`; 7 Days to Die: first boot exited with "Permission denied" on
+  `/game/sdtd-data/server.log`, up to 0.35.0). Since 0.36.0 it chowns every dir it creates under
+  `/game` (`make_owned_dir`). Test a new game on a fresh volume anyway.
+- **Some UE servers ship an `Engine.ini` that turns logging off** (No One Survived: `[Core.Log]
+  global = none`), which hides the ready line and errors. Strip the section in `start.sh` and filter
+  the noise instead. UE also rewrites `Game.ini` at boot keeping only values that differ from its
+  defaults (`;METADATA=(Diff=true...)`), so a managed key vanishing from the file is normal: merge
+  the keys again on every start.
+- **Measure memory with `docker stats`, not `ps` RSS.** UE/Wine maps its `.pak` files, so RSS showed
+  9.7 GB for No One Survived while the cgroup charge was about 3.6 GB.
 - **Not every Wine server needs X.** Abiotic Factor (UE5) runs under distro Wine with `usex: false`
   and `unset DISPLAY`. Try headless first; it saves the Xvfb process.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine

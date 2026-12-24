@@ -1,0 +1,23 @@
+game: No One Survived
+usewine: true
+usex: false
+# No One Survived Dedicated Server (Windows only, Unreal Engine 5, anonymous SteamCMD, ~12.9 GB).
+steamid: 2329680
+# Saved/SaveGames holds WorldSaves/, AutoSave/ and the ban list; Saved/Config holds Game.ini and
+# Engine.ini (the settings). Saved/ ships with the install, so it already exists on a fresh volume.
+# Logs and crash dumps stay out of the backup.
+backupdir: /game/WRSH/Saved
+backupexcludes:
+  - Logs/
+  - Crashes/
+configs: {}
+metrics:
+  # The query port answers A2S_INFO with the player count and max players (checked 2026-12-24).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: NOONESURVIVED_QUERY_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    # Logged by the game instance once the world is up and the session is created.
+    log_pattern: '\] ServerCreate$'
