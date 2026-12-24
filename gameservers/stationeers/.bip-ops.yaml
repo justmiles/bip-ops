@@ -1,0 +1,18 @@
+game: Stationeers
+usewine: false
+usex: false
+# Native Linux dedicated server, anonymous SteamCMD download (verified 2026-12-23,
+# build 27493590, version 0.2.6437.27829). Binary: rocketstation_DedicatedServer.x86_64.
+steamid: 600760
+# SavePath is /game (setting.xml), so worlds land in /game/saves/<save name>/.
+backupdir: /game/saves
+metrics:
+  # strategy: none. Stationeers has no RCON and no A2S: it never binds the Steam
+  # query port (UpdatePort) and lists itself on the RocketWerkz session list, not
+  # Steam's. Its Linux build has no working console either (see start.sh). The
+  # assembly contains join/leave strings ("Client: {0}. Connected. {1} / {2}",
+  # "Client disconnected: "), but no real join has been logged yet, and a wrong
+  # logregex pattern would report 0 players and let idle shutoff stop a populated
+  # server. Revisit with a real client log from Loki.
+  strategy: none
+  interval: 30s

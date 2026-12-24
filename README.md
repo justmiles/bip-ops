@@ -58,6 +58,7 @@ Currently, BipOps supports the following games:
 - [**Fistful of Frags**](./gameservers/fof/README.md)
 - [**SCUM**](./gameservers/scum/README.md)
 - [**7 Days to Die**](./gameservers/7daystodie/README.md)
+- [**Stationeers**](./gameservers/stationeers/README.md)
 
 Each game has its own configuration and management scripts.
 

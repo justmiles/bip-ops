@@ -208,6 +208,10 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `gameservers/terraria/start.sh`: feed stdin from a FIFO, start the server in a subshell with
   `trap '' TERM INT` (ignored signals survive `exec`), and have `start.sh` trap TERM and write
   `exit` to the FIFO. Prove it by checking the save file mtime after `docker stop`.
+- **Some servers cannot save on stop at all.** Stationeers on Linux has no console (Windows-only
+  console init), no RCON and ignores SIGTERM for saving; autosave also skips a paused (empty)
+  world. Decompile `Assembly-CSharp.dll` with `nix-shell -p ilspycmd` to check save, quit and
+  pause paths before designing a stop hook, and document the loss window in the game README.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
