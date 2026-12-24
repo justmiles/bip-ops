@@ -67,6 +67,7 @@ Currently, BipOps supports the following games:
 - [**Astro Colony**](./gameservers/astrocolony/README.md)
 - [**Beasts of Bermuda**](./gameservers/beastsofbermuda/README.md)
 - [**American Truck Simulator**](./gameservers/americantrucksimulator/README.md)
+- [**Euro Truck Simulator 2**](./gameservers/eurotrucksimulator2/README.md)
 
 Each game has its own configuration and management scripts.
 

@@ -262,7 +262,8 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   is `$XDG_DATA_HOME/<Game Name>` (spaces), so `gameservers/americantrucksimulator/scs-server.sh`
   symlinks it to a space-free data dir. stdout is block-buffered: follow `server.log.txt` instead.
   A rejected `server_logon_token` makes the server exit ("Steam log on failed - code 8"); the
-  launcher retries without it. ETS2 should reuse `scs-server.sh` with its own arguments.
+  launcher retries without it. ETS2 (`gameservers/eurotrucksimulator2`) reuses `scs-server.sh` with its
+  own arguments; the Pelican egg repo's December 2022 map exports still load on 1.62s for both.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
