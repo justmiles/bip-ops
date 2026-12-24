@@ -47,7 +47,11 @@ func newStrategy(cfg *MetricsConfig) (Strategy, error) {
 		if cfg.A2S == nil {
 			return nil, fmt.Errorf("strategy a2s requires a2s: block")
 		}
-		port, err := resolveIntEnv(cfg.A2S.QueryPortEnv, 27015)
+		defPort := cfg.A2S.Port
+		if defPort == 0 {
+			defPort = 27015
+		}
+		port, err := resolveIntEnv(cfg.A2S.QueryPortEnv, defPort)
 		if err != nil {
 			return nil, fmt.Errorf("a2s query_port_env %q: %w", cfg.A2S.QueryPortEnv, err)
 		}

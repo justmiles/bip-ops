@@ -158,7 +158,7 @@ Pick exactly one strategy sub-block:
 | Strategy | Sub-block | Keys | Use when |
 |----------|-----------|------|----------|
 | `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers) or `count_regex` (first capture group is the count, e.g. `(\d+) players online`), `port_env` + `port` fallback (default `25575`), `password_env` + `password` fallback, `password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame) | The game exposes RCON |
-| `a2s` | `a2s:` | `query_port_env` (default `27015`) | Steam/Source game with an A2S query port |
+| `a2s` | `a2s:` | `query_port_env` + `port` fallback (default `27015`) | Steam/Source game with an A2S query port |
 | `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`), `count_pattern` (first capture group of the latest matching line is the count; overrides join/leave, e.g. `gameservers/cryofall`) | No RCON/A2S — tail the log for join/leave events or a periodic online count |
 | `http` | `http:` | `players_field` (required, numeric top-level JSON field), `port_env`, `port` (default `8080`), `path` (default `/`) | The game serves a local JSON status endpoint. A 200 with the field also marks the server ready |
 
@@ -167,7 +167,9 @@ unset (count only) unless the capture is a display name; many games only log a S
 id, which must not surface in the UI. Verify with a real join line.
 
 `port_env`/`password_env`/`query_port_env` name the **env var** holding the value, not the value
-itself; each has a fallback default when the var is empty or unset. Reference examples:
+itself; each has a fallback default when the var is empty or unset. Set the fallback to the same default
+`start.sh` uses: the platform sets the port env vars, but a local `docker run` does not, and a
+wrong fallback leaves the server `starting` for 10 minutes and reports no players (Squad 44). Reference examples:
 `gameservers/palworld` (rcon), `gameservers/tf2` (a2s), `gameservers/minecraft` (logregex),
 `gameservers/risingworld` (http).
 

@@ -1,0 +1,22 @@
+game: Squad 44
+usewine: false
+usex: false
+steamid: 746200
+# Matches are not persistent. What must survive is the server config folder:
+# Bans.cfg (written by the game), Admins.cfg, MapRotation.cfg and the rest.
+backupdir: /game/PostScriptum/ServerConfig
+configs:
+  "config/Server.cfg": "/game/PostScriptum/ServerConfig/Server.cfg"
+  "config/MOTD.cfg": "/game/PostScriptum/ServerConfig/MOTD.cfg"
+  "config/Admins.cfg": "/game/PostScriptum/ServerConfig/Admins.cfg"
+metrics:
+  # A2S_INFO on the query port (27165 by default) answers with the player count
+  # and the FIXEDMAXPLAYERS cap (tested against a real server 2026-12-24).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: SQUAD44_QUERY_PORT
+    port: 27165  # same fallback as start.sh
+  ready:
+    # "LogLoad: (Engine Initialization) Total time: 58.35 seconds", after the first map loads.
+    log_pattern: '\(Engine Initialization\) Total time'

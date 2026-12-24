@@ -67,6 +67,8 @@ type RCONConfig struct {
 // A2SConfig holds the a2s: sub-block.
 type A2SConfig struct {
 	QueryPortEnv string `yaml:"query_port_env"`
+	// Port is the fallback when query_port_env is unset or empty (default 27015).
+	Port int `yaml:"port"`
 }
 
 // LogregexConfig holds the logregex: sub-block.

@@ -62,6 +62,7 @@ Currently, BipOps supports the following games:
 - [**Rising World**](./gameservers/risingworld/README.md)
 - [**Frozen Flame**](./gameservers/frozenflame/README.md)
 - [**CryoFall**](./gameservers/cryofall/README.md)
+- [**Squad 44**](./gameservers/squad44/README.md)
 
 Each game has its own configuration and management scripts.
 
