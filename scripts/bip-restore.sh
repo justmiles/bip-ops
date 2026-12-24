@@ -47,7 +47,18 @@ fi
 
 mkdir -p "$(dirname "$MAINT_FLAG")"
 touch "$MAINT_FLAG"
-trap 'rm -f "$MAINT_FLAG"' EXIT
+
+# Stage the snapshot before stopping the game. Stopping also stops ofelia, and a
+# backup during the stop (its shutdown backup, or a scheduled one) rotates
+# latest.0 -> latest.1 and writes the current state as the new latest.0, so
+# restoring "$SRC" after the stop would copy back the state being replaced.
+# A hard-link copy is cheap and keeps the old files: rsnapshot never edits a
+# snapshot file in place.
+STAGE="$(dirname "$SNAPSHOT_ROOT")/.restore-staging-$$"
+trap 'rm -f "$MAINT_FLAG"; rm -rf "$STAGE"' EXIT
+rm -rf "$STAGE"
+cp -al "$SRC" "$STAGE"
+SRC="$STAGE"
 
 # bip-ops.sh removes this once it has seen the game stop and relaunched it.
 touch "$RELAUNCH_FLAG"
@@ -81,6 +92,8 @@ rsync -a --delete "${EXCLUDES[@]}" "$SRC"/ "$BACKUPDIR"/
 
 log "fixing ownership"
 chown -R "$OWNER" "$BACKUPDIR" 2>/dev/null || [ "${BIPOPS_SKIP_CHOWN:-}" = "1" ]
+
+rm -rf "$STAGE"
 
 log "restarting game"
 rm -f "$MAINT_FLAG"

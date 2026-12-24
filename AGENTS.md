@@ -258,6 +258,11 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   game exit, the maintenance flag is already gone. `bip-restore` now also leaves
   `/run/bipops-relaunch`, which `bip-ops.sh` consumes. Test a restore with `docker exec <c> bip-restore
   latest.0` and check the game relaunches.
+- **Stopping the game runs a backup.** `bip-stop-game` TERMs ofelia, and its `finish` ran `rsnapshot latest`,
+  which rotated `latest.0` and wrote the state being replaced as the new `latest.0`. A restore of `latest.0`
+  then put that state back and reported success (0.33.0, found on Dragonwilds). `bip-restore` now stages
+  the snapshot before the stop, and `finish` skips its backup while `/run/bipops-maintenance` exists. Test a
+  restore by corrupting the live save first, then compare checksums with the snapshot taken before.
 - **`bip-stop-game` also TERMs ofelia** (it runs as `bipops`), whose restart and final backup can keep
   the wait loop busy for the full 60 seconds before the KILL.
 - **The image's `awk` is mawk, which block-buffers its input on a pipe.** A log filter like
@@ -411,7 +416,8 @@ files are still being installed.
 | `GET /api/backups/{name}/export` | stream tar.gz: `backup/` (snapshot) + `configs/` (generated) |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | job status/output |
 
-Restore sets `/run/bipops-maintenance`, stops the game (`bip-stop-game`), copies current state to
+Restore sets `/run/bipops-maintenance`, hard-link stages the snapshot to
+`/backups/.restore-staging-<pid>` (before the stop, see Gotchas), stops the game (`bip-stop-game`), copies current state to
 `/backups/safety/<ts>` (last 3 kept), rsyncs the snapshot over `backupdir` with `--delete`, chowns,
 and clears the flag; `bip-ops.sh` relaunches the game when the flag clears. One job at a time.
 `backupdir` must live under `/game` (never `/backups/current`). Tests: `go test ./...` in

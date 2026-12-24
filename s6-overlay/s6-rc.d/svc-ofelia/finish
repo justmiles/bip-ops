@@ -1,3 +1,10 @@
 #!/command/with-contenv bash
 
+# bip-restore stops ofelia along with the game. A backup then would only rotate
+# the user's latest.N snapshots and store the state being replaced (bip-restore
+# keeps its own safety copy), so skip it during maintenance.
+if [ -e /run/bipops-maintenance ]; then
+  exit 0
+fi
+
 exec s6-setuidgid bipops /usr/bin/rsnapshot -c /etc/rsnapshot.conf latest
