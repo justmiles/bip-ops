@@ -243,6 +243,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **The image's `awk` is mawk, which block-buffers its input on a pipe.** A log filter like
   `> >(exec awk '...')` then shows nothing until 4 KB of output piles up, and readiness never
   fires. Use `awk -W interactive` (and `fflush()` after `print`). See `gameservers/archean/start.sh`.
+- **Some UE servers block-buffer stdout when it is not a terminal** (Astro Colony): the console
+  output stops mid-boot for minutes, so the ready line and Loki lag. Send stdout to `/dev/null`
+  and `tail -n +1 -F --pid` the `-log` file in `Saved/Logs/` (see `gameservers/astrocolony/start.sh`).
+- **Steam net driver servers may bind no socket on the game port** (Astro Colony): game traffic
+  rides Steam P2P over the query-port socket, so `-Port` is safe to change, but A2S still
+  advertises it; mirror both ports. Use the query port for `make verify --port`.
 - **No leave line in the log? Poll the console.** Archean logs joins only. Its `start.sh` writes
   `list` plus an unknown command to the console FIFO every 30s; the unknown-command error marks
   the end of the reply, and an awk filter turns the reply into one `count_pattern` line.

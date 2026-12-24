@@ -64,6 +64,7 @@ Currently, BipOps supports the following games:
 - [**CryoFall**](./gameservers/cryofall/README.md)
 - [**Squad 44**](./gameservers/squad44/README.md)
 - [**Archean**](./gameservers/archean/README.md)
+- [**Astro Colony**](./gameservers/astrocolony/README.md)
 
 Each game has its own configuration and management scripts.
 
