@@ -52,7 +52,16 @@ type RCONConfig struct {
 	Command      string `yaml:"command"`
 	PlayersRegex string `yaml:"players_regex"`
 	PortEnv      string `yaml:"port_env"`
-	PasswordEnv  string `yaml:"password_env"`
+	// Port is the fallback when port_env is unset or empty (default 25575).
+	Port        int    `yaml:"port"`
+	PasswordEnv string `yaml:"password_env"`
+	// Password is the fallback when password_env is unset or empty.
+	Password string `yaml:"password"`
+	// PasswordPrefix is prepended to the password at login (Frozen Flame wants "admin:<password>").
+	PasswordPrefix string `yaml:"password_prefix"`
+	// CountRegex, when set, reads the player count from its first capture group
+	// (e.g. "(\d+) players online") instead of counting players_regex matches.
+	CountRegex string `yaml:"count_regex"`
 }
 
 // A2SConfig holds the a2s: sub-block.
@@ -100,4 +109,12 @@ func parseDuration(s string, defaultDur time.Duration) time.Duration {
 		return defaultDur
 	}
 	return d
+}
+
+// defaultPort is the RCON port used when port_env is unset or empty.
+func (c *RCONConfig) defaultPort() int {
+	if c.Port > 0 {
+		return c.Port
+	}
+	return 25575
 }

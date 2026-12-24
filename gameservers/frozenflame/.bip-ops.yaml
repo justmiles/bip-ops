@@ -1,0 +1,23 @@
+game: Frozen Flame
+usewine: false
+usex: false
+steamid: 1348640
+backupdir: /game/FrozenFlame/Saved/SaveGames
+configs:
+  "config/Game.ini": "/game/FrozenFlame/Saved/Config/LinuxServer/Game.ini"
+  "config/Engine.ini": "/game/FrozenFlame/Saved/Config/LinuxServer/Engine.ini"
+metrics:
+  # RCON (27015/tcp by default). Login must be "admin:<password>".
+  # Admin_GetOnlinePlayers replies "0 players online" (tested against a real server).
+  strategy: rcon
+  interval: 30s
+  rcon:
+    command: Admin_GetOnlinePlayers
+    count_regex: '(\d+) players? online'
+    port_env: FROZENFLAME_RCON_PORT
+    port: 27015
+    password_env: FROZENFLAME_RCON_PASSWORD
+    password: bipops  # same fallback as start.sh
+    password_prefix: "admin:"
+  ready:
+    log_pattern: 'LogFFNet: Rcon Server ON'

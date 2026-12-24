@@ -157,7 +157,7 @@ Pick exactly one strategy sub-block:
 
 | Strategy | Sub-block | Keys | Use when |
 |----------|-----------|------|----------|
-| `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers), `port_env` (default `25575`), `password_env` | The game exposes RCON |
+| `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers) or `count_regex` (first capture group is the count, e.g. `(\d+) players online`), `port_env` + `port` fallback (default `25575`), `password_env` + `password` fallback, `password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame) | The game exposes RCON |
 | `a2s` | `a2s:` | `query_port_env` (default `27015`) | Steam/Source game with an A2S query port |
 | `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`) | No RCON/A2S — tail the log for join/leave events |
 | `http` | `http:` | `players_field` (required, numeric top-level JSON field), `port_env`, `port` (default `8080`), `path` (default `/`) | The game serves a local JSON status endpoint. A 200 with the field also marks the server ready |
@@ -210,6 +210,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `gameservers/terraria/start.sh`: feed stdin from a FIFO, start the server in a subshell with
   `trap '' TERM INT` (ignored signals survive `exec`), and have `start.sh` trap TERM and write
   `exit` to the FIFO. Prove it by checking the save file mtime after `docker stop`.
+- **Unreal servers replace an inherited SIGTERM "ignore"** (Frozen Flame exits without saving even
+  under `trap '' TERM`). Start them with TERM/INT *blocked* instead (perl `sigprocmask`, which
+  survives exec), then save over RCON from the `start.sh` trap: `svc-metrics rcon <command>` sends
+  one command using the game's `metrics.rcon` block. See `gameservers/frozenflame/start.sh`.
+- **Mask passwords the server echoes.** UE logs the full command line (`-RconPassword=...`), and
+  logs go to Loki. Pipe output through a `sed` that ignores TERM (see `gameservers/frozenflame`).
 - **Some servers cannot save on stop at all.** Stationeers on Linux has no console (Windows-only
   console init), no RCON and ignores SIGTERM for saving; autosave also skips a paused (empty)
   world. Decompile `Assembly-CSharp.dll` with `nix-shell -p ilspycmd` to check save, quit and

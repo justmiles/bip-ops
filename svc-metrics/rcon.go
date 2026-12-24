@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -21,6 +22,7 @@ type rconStrategy struct {
 	password     string
 	command      string
 	playersRegex *regexp.Regexp
+	countRegex   *regexp.Regexp
 	ready        *ReadyConfig
 	serverReady  bool
 }
@@ -42,26 +44,9 @@ func newRCONStrategy(port int, password, command, playersRegex string, ready *Re
 func (s *rconStrategy) Name() string { return "rcon" }
 
 func (s *rconStrategy) Collect() (Sample, error) {
-	conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", s.port), 5*time.Second)
+	body, err := rconExec(s.port, s.password, s.command)
 	if err != nil {
-		return Sample{}, fmt.Errorf("rcon connect: %w", err)
-	}
-	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
-
-	if err := rconSend(conn, 1, rconTypeAuth, s.password); err != nil {
-		return Sample{}, fmt.Errorf("rcon auth send: %w", err)
-	}
-	if _, _, err := rconRecv(conn); err != nil {
-		return Sample{}, fmt.Errorf("rcon auth recv: %w", err)
-	}
-
-	if err := rconSend(conn, 2, rconTypeCommand, s.command); err != nil {
-		return Sample{}, fmt.Errorf("rcon cmd send: %w", err)
-	}
-	_, body, err := rconRecv(conn)
-	if err != nil {
-		return Sample{}, fmt.Errorf("rcon cmd recv: %w", err)
+		return Sample{}, err
 	}
 
 	count, names := s.parseResponse(body)
@@ -74,7 +59,48 @@ func (s *rconStrategy) Collect() (Sample, error) {
 	}, nil
 }
 
+// rconExec logs in to the local RCON port and runs one command.
+func rconExec(port int, password, command string) (string, error) {
+	conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 5*time.Second)
+	if err != nil {
+		return "", fmt.Errorf("rcon connect: %w", err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+
+	if err := rconSend(conn, 1, rconTypeAuth, password); err != nil {
+		return "", fmt.Errorf("rcon auth send: %w", err)
+	}
+	id, _, err := rconRecv(conn)
+	if err != nil {
+		return "", fmt.Errorf("rcon auth recv: %w", err)
+	}
+	if int32(id) == -1 {
+		return "", fmt.Errorf("rcon auth rejected")
+	}
+
+	if err := rconSend(conn, 2, rconTypeCommand, command); err != nil {
+		return "", fmt.Errorf("rcon cmd send: %w", err)
+	}
+	_, body, err := rconRecv(conn)
+	if err != nil {
+		return "", fmt.Errorf("rcon cmd recv: %w", err)
+	}
+	return body, nil
+}
+
 func (s *rconStrategy) parseResponse(body string) (int, []string) {
+	if s.countRegex != nil {
+		m := s.countRegex.FindStringSubmatch(body)
+		if len(m) < 2 {
+			return 0, nil
+		}
+		n, err := strconv.Atoi(m[1])
+		if err != nil {
+			return 0, nil
+		}
+		return n, nil
+	}
 	if s.playersRegex == nil {
 		lines := strings.Split(strings.TrimSpace(body), "\n")
 		count := 0

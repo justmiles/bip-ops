@@ -60,6 +60,7 @@ Currently, BipOps supports the following games:
 - [**7 Days to Die**](./gameservers/7daystodie/README.md)
 - [**Stationeers**](./gameservers/stationeers/README.md)
 - [**Rising World**](./gameservers/risingworld/README.md)
+- [**Frozen Flame**](./gameservers/frozenflame/README.md)
 
 Each game has its own configuration and management scripts.
 

@@ -14,6 +14,10 @@ func main() {
 		Level: slog.LevelInfo,
 	})))
 
+	if len(os.Args) > 1 && os.Args[1] == "rcon" {
+		os.Exit(rconCLI(os.Args[2:]))
+	}
+
 	gameserver := os.Getenv("BIPOPS_GAMESERVER")
 	if gameserver == "" || gameserver == "NONE" {
 		slog.Info("BIPOPS_GAMESERVER not set, svc-metrics idle")

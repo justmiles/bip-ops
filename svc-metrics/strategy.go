@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strconv"
 )
 
@@ -27,12 +28,20 @@ func newStrategy(cfg *MetricsConfig) (Strategy, error) {
 		if cfg.RCON == nil {
 			return nil, fmt.Errorf("strategy rcon requires rcon: block")
 		}
-		port, err := resolveIntEnv(cfg.RCON.PortEnv, 25575)
+		port, err := resolveIntEnv(cfg.RCON.PortEnv, cfg.RCON.defaultPort())
 		if err != nil {
 			return nil, fmt.Errorf("rcon port_env %q: %w", cfg.RCON.PortEnv, err)
 		}
-		password := resolveStrEnv(cfg.RCON.PasswordEnv, "")
-		return newRCONStrategy(port, password, cfg.RCON.Command, cfg.RCON.PlayersRegex, cfg.Ready), nil
+		password := cfg.RCON.PasswordPrefix + resolveStrEnv(cfg.RCON.PasswordEnv, cfg.RCON.Password)
+		s := newRCONStrategy(port, password, cfg.RCON.Command, cfg.RCON.PlayersRegex, cfg.Ready).(*rconStrategy)
+		if cfg.RCON.CountRegex != "" {
+			re, err := regexp.Compile(cfg.RCON.CountRegex)
+			if err != nil {
+				return nil, fmt.Errorf("rcon count_regex: %w", err)
+			}
+			s.countRegex = re
+		}
+		return s, nil
 
 	case "a2s":
 		if cfg.A2S == nil {
