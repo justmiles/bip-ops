@@ -70,6 +70,7 @@ Currently, BipOps supports the following games:
 - [**Euro Truck Simulator 2**](./gameservers/eurotrucksimulator2/README.md)
 - [**Turbo Sliders Unlimited**](./gameservers/turbosliders/README.md)
 - [**Puck**](./gameservers/puck/README.md)
+- [**Everlast: Undying Tale**](./gameservers/everlast/README.md)
 
 Each game has its own configuration and management scripts.
 

@@ -277,6 +277,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   game DLL (`ilspycmd -p`) for a join/leave log line with a count; Puck logs
   `Client connected (id) N/max` after Netcode updates its list. Print a `0/max` baseline line from
   `start.sh` at each launch (matched by the same `count_pattern`) so a relaunch never keeps a stale count.
+- **.NET servers that load JSON config can die at boot on the host's inotify limit** (Everlast:
+  `The configured user limit (128) on the number of inotify instances has been reached`). The limit
+  is per uid across every container on the host. Set `DOTNET_USE_POLLING_FILE_WATCHER=1` in `start.sh`.
+- **A shutdown countdown can be longer than any stop grace.** Everlast waits 2 minutes on SIGTERM when
+  players are online; a second SIGTERM cancels it. Grep the binary's UTF-16 strings
+  (`strings -el`) for shutdown/countdown messages; .NET AOT and Mono keep their log text there.
+- **A game's own control/admin CLI can beat A2S for player counts.** Everlast's query port answers A2S
+  only while the server is listed; `Raptor.Game --admin status` reads a local control socket. Poll it
+  from `start.sh` and print a `count_pattern` line on change (`gameservers/everlast/start.sh`).
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
