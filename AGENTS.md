@@ -252,6 +252,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **No leave line in the log? Poll the console.** Archean logs joins only. Its `start.sh` writes
   `list` plus an unknown command to the console FIFO every 30s; the unknown-command error marks
   the end of the reply, and an awk filter turns the reply into one `count_pattern` line.
+- **Look for a periodic heartbeat with a player count before giving up on metrics.** Beasts of
+  Bermuda has no A2S (EOS listing), an undocumented RCON and no join lines, but logs
+  `Memory heartbeat: ... Players=N` every 5 minutes; a `count_pattern` on it works. Wait 5+ minutes
+  of a live log before deciding.
+- **One SteamCMD depot can ship both Linux and Windows builds** (Beasts of Bermuda: `LinuxServer/`
+  and `WindowsServer/`, 3.6 GB each). Size the disk for both.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

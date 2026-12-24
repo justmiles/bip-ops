@@ -65,6 +65,7 @@ Currently, BipOps supports the following games:
 - [**Squad 44**](./gameservers/squad44/README.md)
 - [**Archean**](./gameservers/archean/README.md)
 - [**Astro Colony**](./gameservers/astrocolony/README.md)
+- [**Beasts of Bermuda**](./gameservers/beastsofbermuda/README.md)
 
 Each game has its own configuration and management scripts.
 
