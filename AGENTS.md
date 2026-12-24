@@ -58,6 +58,10 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
    - **usex**: `true` if the game requires an X11 display (GUI), `false` for headless
    - **steamid**: Steam Application ID (used by SteamCMD `+app_update`)
    - **backupdir**: Absolute path inside the container where game saves/data live (rsnapshot backs this up)
+   - **backupexcludes** (optional): list of unanchored rsync patterns under `backupdir` to keep out of
+     snapshots, e.g. `SpudCache/` (see `gameservers/dragonwilds`). Restore leaves those paths in place.
+     Do not anchor them with a leading `/`: rsnapshot runs rsync with `--relative`, so an anchored
+     pattern would have to repeat the full `/game/...` path and silently matches nothing.
    - **configs**: Key/value map of template source → rendered destination path
    - **metrics**: Block driving the `svc-metrics` sidecar (active player count + server-ready signal). See **Metrics (svc-metrics)** below. Omit the block or set `strategy: none` to leave the sidecar idle.
 
@@ -240,6 +244,18 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **.NET servers** (CryoFall): install the runtime into `/game/.dotnet` from `start.sh` with a pinned
   version and sha512 rather than growing the image. The .NET host handles SIGTERM itself
   (an inherited ignore does not survive), so check the game's own shutdown path first.
+- **Some servers rewrite their own settings file** (Dragonwilds writes `ServerGuid` and the admin list
+  into `DedicatedServer.ini`). A gomplate `configs:` entry would wipe those on every start; merge the
+  managed keys in place from `start.sh` instead (`gameservers/dragonwilds/start.sh`).
+- **rsnapshot snapshots hold the full source path** (`latest.0/game/<...>/<backupdir>`), because of
+  `--relative`. `bip-restore` restores from that subtree. Before 0.24.0 it copied the snapshot root
+  into `backupdir` with `--delete`, nesting it and deleting the live saves.
+- **A fast restore used to stop the container.** When a restore finishes before `bip-ops.sh` sees the
+  game exit, the maintenance flag is already gone. `bip-restore` now also leaves
+  `/run/bipops-relaunch`, which `bip-ops.sh` consumes. Test a restore with `docker exec <c> bip-restore
+  latest.0` and check the game relaunches.
+- **`bip-stop-game` also TERMs ofelia** (it runs as `bipops`), whose restart and final backup can keep
+  the wait loop busy for the full 60 seconds before the KILL.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

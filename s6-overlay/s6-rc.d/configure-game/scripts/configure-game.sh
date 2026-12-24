@@ -16,6 +16,10 @@ done
 
 # Build the Backup configuration
 export BIPOPS_BACKUP_DIRECTORY=$(yq -r '.backupdir' "/gameservers/$BIPOPS_GAMESERVER/.bip-ops.yaml")
+# Optional backupexcludes: paths kept out of snapshots, as unanchored rsync patterns
+# (e.g. "SpudCache/"). rsnapshot uses --relative, so an anchored pattern would have to
+# repeat the full backupdir path. Rendered as rsnapshot per-backup "exclude=" options.
+export BIPOPS_BACKUP_EXCLUDES=$(yq -r '.backupexcludes // [] | map("exclude=" + .) | join(",")' "/gameservers/$BIPOPS_GAMESERVER/.bip-ops.yaml")
 mkdir -p "$BIPOPS_BACKUP_DIRECTORY"
 chown -R bipops:bipops "$BIPOPS_BACKUP_DIRECTORY"
 gomplate --file /etc/s6-overlay/s6-rc.d/configure-game/conf.d/rsnapshot.conf --out /etc/rsnapshot.conf
