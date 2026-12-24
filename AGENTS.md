@@ -273,6 +273,10 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   not in `~/.steam/sdk64`; symlink the copy the game or SteamCMD ships (`gameservers/turbosliders`).
 - **rsnapshot has no per-game excludes.** To keep logs out of a `backupdir`, move the log folder
   elsewhere and leave a symlink (rsync copies the link). See `gameservers/turbosliders/start.sh`.
+- **Games with their own server list have no A2S** (Puck registers with its own backend). Decompile the
+  game DLL (`ilspycmd -p`) for a join/leave log line with a count; Puck logs
+  `Client connected (id) N/max` after Netcode updates its list. Print a `0/max` baseline line from
+  `start.sh` at each launch (matched by the same `count_pattern`) so a relaunch never keeps a stale count.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

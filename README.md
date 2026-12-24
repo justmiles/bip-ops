@@ -69,6 +69,7 @@ Currently, BipOps supports the following games:
 - [**American Truck Simulator**](./gameservers/americantrucksimulator/README.md)
 - [**Euro Truck Simulator 2**](./gameservers/eurotrucksimulator2/README.md)
 - [**Turbo Sliders Unlimited**](./gameservers/turbosliders/README.md)
+- [**Puck**](./gameservers/puck/README.md)
 
 Each game has its own configuration and management scripts.
 

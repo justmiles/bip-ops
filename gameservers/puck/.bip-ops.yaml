@@ -1,0 +1,24 @@
+game: Puck
+usewine: false
+usex: false
+# Anonymous dedicated server app (native Linux Unity build, run via start_server.sh).
+steamid: 3481440
+# Settings (server_config.json), game mode configs, admins, bans and whitelist.
+# start.sh points every file path at this folder; logs live in /game/puck-logs.
+backupdir: /game/puck-data
+configs: {}
+metrics:
+  # Puck lists servers through its own backend, not Steam: no A2S, no RCON.
+  # The server logs the connected count on every join and leave, read after
+  # Netcode updates its client list (decompiled ServerManager, build B1692):
+  #   [ServerManager] Client connected (1) 1/12
+  #   [ServerManager] Client disconnected (1) 0/12
+  # start.sh prints "[BipOps] Players online 0/<max>" at each launch so a
+  # relaunch inside the same container does not keep a stale count.
+  strategy: logregex
+  interval: 30s
+  logregex:
+    count_pattern: '(?:Client (?:dis)?connected \(\d+\) |\[BipOps\] Players online )(\d+)/\d+'
+  ready:
+    # "[ServerReadinessManager] Puck B1692 is ready to accept clients on 1.2.3.4:30609!"
+    log_pattern: 'is ready to accept clients on '
