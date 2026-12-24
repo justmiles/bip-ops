@@ -207,6 +207,10 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **"Anonymous" in an issue is not proof.** Some servers ship only inside the owned game app
   (Terraria 105600). If the vendor publishes a free server download, use `steamid: 0` plus an
   `install.sh` (see `gameservers/terraria`, `gameservers/minecraft`).
+  A "Dedicated Server" app can also be an empty stub: Stormworks 1247090 installs anonymously
+  but its `server64.exe` is 13 KB and only prints "The Stormworks dedicated server has been
+  moved!" (the server now ships in the paid base game 573090, which installs 0 bytes
+  anonymously). Check the installed size and `strings` the binary before writing `start.sh`.
 - **Console-driven servers need stdin and a save on stop.** s6 and `bip-stop-game` SIGTERM every
   process, so a server that only saves on a console `exit` loses progress. Pattern in
   `gameservers/terraria/start.sh`: feed stdin from a FIFO, start the server in a subshell with
