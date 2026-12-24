@@ -211,6 +211,10 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **"Anonymous" in an issue is not proof.** Some servers ship only inside the owned game app
   (Terraria 105600). If the vendor publishes a free server download, use `steamid: 0` plus an
   `install.sh` (see `gameservers/terraria`, `gameservers/minecraft`).
+  A "Dedicated Server" app can also be an empty stub: Stormworks 1247090 installs anonymously
+  but its `server64.exe` is 13 KB and only prints "The Stormworks dedicated server has been
+  moved!" (the server now ships in the paid base game 573090, which installs 0 bytes
+  anonymously). Check the installed size and `strings` the binary before writing `start.sh`.
 - **Console-driven servers need stdin and a save on stop.** s6 and `bip-stop-game` SIGTERM every
   process, so a server that only saves on a console `exit` loses progress. Pattern in
   `gameservers/terraria/start.sh`: feed stdin from a FIFO, start the server in a subshell with
@@ -248,7 +252,7 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   into `DedicatedServer.ini`). A gomplate `configs:` entry would wipe those on every start; merge the
   managed keys in place from `start.sh` instead (`gameservers/dragonwilds/start.sh`).
 - **rsnapshot snapshots hold the full source path** (`latest.0/game/<...>/<backupdir>`), because of
-  `--relative`. `bip-restore` restores from that subtree. Before 0.24.0 it copied the snapshot root
+  `--relative`. `bip-restore` restores from that subtree. Before 0.33.0 it copied the snapshot root
   into `backupdir` with `--delete`, nesting it and deleting the live saves.
 - **A fast restore used to stop the container.** When a restore finishes before `bip-ops.sh` sees the
   game exit, the maintenance flag is already gone. `bip-restore` now also leaves
@@ -256,6 +260,52 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   latest.0` and check the game relaunches.
 - **`bip-stop-game` also TERMs ofelia** (it runs as `bipops`), whose restart and final backup can keep
   the wait loop busy for the full 60 seconds before the KILL.
+- **The image's `awk` is mawk, which block-buffers its input on a pipe.** A log filter like
+  `> >(exec awk '...')` then shows nothing until 4 KB of output piles up, and readiness never
+  fires. Use `awk -W interactive` (and `fflush()` after `print`). See `gameservers/archean/start.sh`.
+- **Some UE servers block-buffer stdout when it is not a terminal** (Astro Colony): the console
+  output stops mid-boot for minutes, so the ready line and Loki lag. Send stdout to `/dev/null`
+  and `tail -n +1 -F --pid` the `-log` file in `Saved/Logs/` (see `gameservers/astrocolony/start.sh`).
+- **Steam net driver servers may bind no socket on the game port** (Astro Colony): game traffic
+  rides Steam P2P over the query-port socket, so `-Port` is safe to change, but A2S still
+  advertises it; mirror both ports. Use the query port for `make verify --port`.
+- **No leave line in the log? Poll the console.** Archean logs joins only. Its `start.sh` writes
+  `list` plus an unknown command to the console FIFO every 30s; the unknown-command error marks
+  the end of the reply, and an awk filter turns the reply into one `count_pattern` line.
+- **Look for a periodic heartbeat with a player count before giving up on metrics.** Beasts of
+  Bermuda has no A2S (EOS listing), an undocumented RCON and no join lines, but logs
+  `Memory heartbeat: ... Players=N` every 5 minutes; a `count_pattern` on it works. Wait 5+ minutes
+  of a live log before deciding.
+- **One SteamCMD depot can ship both Linux and Windows builds** (Beasts of Bermuda: `LinuxServer/`
+  and `WindowsServer/`, 3.6 GB each). Size the disk for both.
+- **SCS truck servers (ATS, ETS2) need exported map files and ignore `-homedir` on Linux.** The home
+  is `$XDG_DATA_HOME/<Game Name>` (spaces), so `gameservers/americantrucksimulator/scs-server.sh`
+  symlinks it to a space-free data dir. stdout is block-buffered: follow `server.log.txt` instead.
+  A rejected `server_logon_token` makes the server exit ("Steam log on failed - code 8"); the
+  launcher retries without it. ETS2 (`gameservers/eurotrucksimulator2`) reuses `scs-server.sh` with its
+  own arguments; the Pelican egg repo's December 2022 map exports still load on 1.62s for both.
+- **Unity servers die on SIGTERM, and a *pending* blocked TERM can crash their exit** (Turbo Sliders
+  Unlimited). An inherited ignore does not survive; blocking does, and `/quit` (via the game's
+  `autorun.src` file) still aborts the session and saves, but the process then segfaults in teardown.
+  Check that the save happens before the crash, and set `ulimit -c 0` in `start.sh`: the host's
+  `core_pattern` pipes cores to systemd-coredump, so every stop would dump one on the Nomad host.
+- **Steamworks `InitGameServer returned false` on a native server** usually means steamclient.so is
+  not in `~/.steam/sdk64`; symlink the copy the game or SteamCMD ships (`gameservers/turbosliders`).
+- **rsnapshot has no per-game excludes.** To keep logs out of a `backupdir`, move the log folder
+  elsewhere and leave a symlink (rsync copies the link). See `gameservers/turbosliders/start.sh`.
+- **Games with their own server list have no A2S** (Puck registers with its own backend). Decompile the
+  game DLL (`ilspycmd -p`) for a join/leave log line with a count; Puck logs
+  `Client connected (id) N/max` after Netcode updates its list. Print a `0/max` baseline line from
+  `start.sh` at each launch (matched by the same `count_pattern`) so a relaunch never keeps a stale count.
+- **.NET servers that load JSON config can die at boot on the host's inotify limit** (Everlast:
+  `The configured user limit (128) on the number of inotify instances has been reached`). The limit
+  is per uid across every container on the host. Set `DOTNET_USE_POLLING_FILE_WATCHER=1` in `start.sh`.
+- **A shutdown countdown can be longer than any stop grace.** Everlast waits 2 minutes on SIGTERM when
+  players are online; a second SIGTERM cancels it. Grep the binary's UTF-16 strings
+  (`strings -el`) for shutdown/countdown messages; .NET AOT and Mono keep their log text there.
+- **A game's own control/admin CLI can beat A2S for player counts.** Everlast's query port answers A2S
+  only while the server is listed; `Raptor.Game --admin status` reads a local control socket. Poll it
+  from `start.sh` and print a `count_pattern` line on change (`gameservers/everlast/start.sh`).
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

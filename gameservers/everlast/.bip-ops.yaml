@@ -1,0 +1,23 @@
+game: "Everlast: Undying Tale"
+usewine: false
+usex: false
+# Anonymous dedicated server app (native Linux .NET AOT build, Raptor.Game, headless).
+# The game itself is app 3818450.
+steamid: 4268160
+# DataRoot: appsettings.json plus Worlds/<world>/ (SQLite save, save.json,
+# worldsettings.json). start.sh moves the logs to /game/everlast-logs and leaves
+# symlinks, so backups and restores skip them.
+backupdir: /game/everlast-data
+configs: {}
+metrics:
+  # The query port answers A2S only while the server is listed (AdvertiseServer),
+  # so start.sh polls the authoritative "--admin status" control socket every 30s
+  # and prints "[BipOps] Players online N/max" on each change, plus a 0 baseline
+  # at every launch. No player ids are logged.
+  strategy: logregex
+  interval: 30s
+  logregex:
+    count_pattern: '\[BipOps\] Players online (\d+)/\d+'
+  ready:
+    # "[13:32:35 INF] [SERVER_READY]" (build 0.13044.0)
+    log_pattern: '\[SERVER_READY\]'

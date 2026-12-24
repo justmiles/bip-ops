@@ -1,0 +1,18 @@
+game: Astro Colony
+usewine: false
+usex: false
+# 2934900 is the Linux dedicated server (anonymous). 2662210 is the Windows one.
+steamid: 2934900
+# Saved/ holds SaveGames/DedicatedServer/Autosave_*.sav and Config/LinuxServer/*.ini.
+backupdir: /game/AstroColony/Saved
+configs:
+  "config/ServerSettings.ini": "/game/AstroColony/Saved/Config/LinuxServer/ServerSettings.ini"
+metrics:
+  # The Steam game server answers A2S on the query port (tested: name, players n/max).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: ASTROCOLONY_QUERY_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    log_pattern: 'server create success'

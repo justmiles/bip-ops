@@ -1,0 +1,43 @@
+{{- /* SII strings cannot hold double quotes or backslashes; drop them and cut to the server's limits. */ -}}
+{{- define "str" -}}{{ . | strings.ReplaceAll "\"" "" | strings.ReplaceAll "\\" "" | strings.ReplaceAll "\n" " " }}{{- end -}}
+{{- define "bool" -}}{{ if eq (strings.ToLower (index . 0)) (strings.ToLower (index . 1)) }}{{ index . 1 }}{{ else }}{{ index . 2 }}{{ end }}{{- end -}}
+{{- $max := getenv "ETS2_MAX_PLAYERS" "8" | conv.ToInt -}}
+{{- if or (lt $max 1) (gt $max 8) }}{{ $max = 8 }}{{ end -}}
+{{- $mods := getenv "ETS2_MODERATORS" "" | strings.ReplaceAll ";" "," | strings.ReplaceAll " " "," | strings.Split "," | coll.Flatten -}}
+{{- $modlist := coll.Slice -}}
+{{- range $mods }}{{ if regexp.Match "^[0-9]{17}$" . }}{{ $modlist = $modlist | coll.Append . }}{{ end }}{{ end -}}
+SiiNunit
+{
+server_config : _nameless.911.7e40 {
+ lobby_name: "{{ getenv "ETS2_SERVER_NAME" "BipOps Euro Truck Simulator 2 Server" | tmpl.Exec "str" | strings.Trunc 63 }}"
+ description: "{{ getenv "ETS2_DESCRIPTION" "" | tmpl.Exec "str" | strings.Trunc 63 }}"
+ welcome_message: "{{ getenv "ETS2_WELCOME_MESSAGE" "" | tmpl.Exec "str" | strings.Trunc 127 }}"
+ password: "{{ getenv "ETS2_PASSWORD" "" | tmpl.Exec "str" | strings.Trunc 63 }}"
+ max_players: {{ $max }}
+ max_vehicles_total: {{ getenv "ETS2_MAX_VEHICLES_TOTAL" "100" | conv.ToInt }}
+ max_ai_vehicles_player: {{ getenv "ETS2_MAX_AI_VEHICLES_PLAYER" "50" | conv.ToInt }}
+ max_ai_vehicles_player_spawn: {{ getenv "ETS2_MAX_AI_VEHICLES_PLAYER_SPAWN" "50" | conv.ToInt }}
+ connection_virtual_port: 100
+ query_virtual_port: 101
+ connection_dedicated_port: {{ getenv "ETS2_PORT" "27015" | conv.ToInt }}
+ query_dedicated_port: {{ getenv "ETS2_QUERY_PORT" "27016" | conv.ToInt }}
+ server_logon_token: "{{ getenv "ETS2_LOGON_TOKEN" "" | strings.TrimSpace | tmpl.Exec "str" }}"
+ player_damage: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_PLAYER_DAMAGE" "true") "false" "true") }}
+ traffic: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_TRAFFIC" "true") "false" "true") }}
+ hide_in_company: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_HIDE_IN_COMPANY" "false") "true" "false") }}
+ hide_colliding: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_HIDE_COLLIDING" "true") "false" "true") }}
+ force_speed_limiter: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_FORCE_SPEED_LIMITER" "false") "true" "false") }}
+ mods_optioning: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_MODS_OPTIONING" "false") "true" "false") }}
+ timezones: {{ $tz := getenv "ETS2_TIMEZONES" "0" | conv.ToInt }}{{ if or (lt $tz 0) (gt $tz 2) }}0{{ else }}{{ $tz }}{{ end }}
+ service_no_collision: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_SERVICE_NO_COLLISION" "false") "true" "false") }}
+ in_menu_ghosting: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_IN_MENU_GHOSTING" "false") "true" "false") }}
+ name_tags: {{ tmpl.Exec "bool" (coll.Slice (getenv "ETS2_NAME_TAGS" "true") "false" "true") }}
+ friends_only: false
+ show_server: true
+ moderator_list: {{ len $modlist }}
+{{- range $i, $id := $modlist }}
+ moderator_list[{{ $i }}]: {{ $id }}
+{{- end }}
+}
+
+}

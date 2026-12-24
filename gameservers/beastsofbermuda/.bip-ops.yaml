@@ -1,0 +1,25 @@
+game: Beasts of Bermuda
+usewine: false
+usex: false
+# 882430 is the dedicated server tool (anonymous). The depot ships both builds:
+# LinuxServer/ (native, used here) and WindowsServer/, about 3.6 GB each.
+steamid: 882430
+# Saved/ holds SaveGames/SERVER_<map>_*.sav (+ SaveGames/Backups) and Config/LinuxServer/Game.ini.
+backupdir: /game/LinuxServer/BeastsOfBermuda/Saved
+configs:
+  "config/Game.ini": "/game/LinuxServer/BeastsOfBermuda/Saved/Config/LinuxServer/Game.ini"
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # The server prints no join/leave lines, but logs a heartbeat every 5 minutes
+    # (and once when the map is up) with its own player count:
+    #   LogBeastsOfBermuda: Memory heartbeat: Uptime=5min Players=0 UsedPhysical=...
+    # The count can lag a join by up to 5 minutes, well inside the idle grace.
+    # Captured from a live server (build 27636487, 0 players). There is no A2S (the
+    # server lists through EOS sessions; the query port never answers A2S_INFO) and
+    # the TCP 1985 listener is an undocumented RCON that does not speak Source RCON.
+    count_pattern: 'Memory heartbeat: Uptime=[0-9]+min Players=([0-9]+) '
+  ready:
+    # "LogServerSave: Finished loading server data, game is now broadcasting online. ..."
+    log_pattern: 'game is now broadcasting online'

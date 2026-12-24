@@ -1,0 +1,18 @@
+game: Euro Truck Simulator 2
+usewine: false
+usex: false
+# 1948160 is the dedicated server tool (anonymous SteamCMD).
+steamid: 1948160
+# The server home: server_config.sii, server_packages.sii/.dat (map, DLC and mods),
+# server.log.txt and the server's own cvars. There is no world save.
+backupdir: /game/ets2-data
+configs:
+  "config/server_config.sii": "/game/ets2-data/server_config.sii"
+metrics:
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: ETS2_QUERY_PORT
+    port: 27016
+  ready:
+    log_pattern: '\[MP\] Session running\.$'
