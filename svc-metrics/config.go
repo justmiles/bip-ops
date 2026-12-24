@@ -34,7 +34,17 @@ type MetricsConfig struct {
 	RCON     *RCONConfig     `yaml:"rcon"`
 	A2S      *A2SConfig      `yaml:"a2s"`
 	Logregex *LogregexConfig `yaml:"logregex"`
+	HTTP     *HTTPConfig     `yaml:"http"`
 	Ready    *ReadyConfig    `yaml:"ready"`
+}
+
+// HTTPConfig holds the http: sub-block: a local HTTP endpoint that returns a
+// JSON object with a numeric player count field.
+type HTTPConfig struct {
+	PortEnv      string `yaml:"port_env"`
+	Port         int    `yaml:"port"`
+	Path         string `yaml:"path"`
+	PlayersField string `yaml:"players_field"`
 }
 
 // RCONConfig holds the rcon: sub-block.

@@ -54,6 +54,23 @@ func newStrategy(cfg *MetricsConfig) (Strategy, error) {
 		}
 		return newLogregexStrategy(logFile, cfg.Logregex.JoinPattern, cfg.Logregex.LeavePattern, cfg.Logregex.ReportNames, cfg.Ready), nil
 
+	case "http":
+		if cfg.HTTP == nil {
+			return nil, fmt.Errorf("strategy http requires http: block")
+		}
+		if cfg.HTTP.PlayersField == "" {
+			return nil, fmt.Errorf("strategy http requires http.players_field")
+		}
+		defPort := cfg.HTTP.Port
+		if defPort == 0 {
+			defPort = 8080
+		}
+		port, err := resolveIntEnv(cfg.HTTP.PortEnv, defPort)
+		if err != nil {
+			return nil, fmt.Errorf("http port_env %q: %w", cfg.HTTP.PortEnv, err)
+		}
+		return newHTTPStrategy(port, cfg.HTTP.Path, cfg.HTTP.PlayersField), nil
+
 	default:
 		return nil, fmt.Errorf("unknown strategy %q", cfg.Strategy)
 	}

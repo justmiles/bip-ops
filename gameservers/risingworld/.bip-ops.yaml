@@ -1,0 +1,23 @@
+game: Rising World
+usewine: false
+usex: false
+# Rising World (Unity) dedicated server, anonymous SteamCMD download (verified
+# 2026-12-24, build 27483588, version 0.9.4.5). The public branch is the Unity
+# server now; the "unity" beta branch has the same build and says "Do not use",
+# and "java" is the legacy game. Binary: RisingWorldServer.x64 (start.sh puts
+# linux64/ on LD_LIBRARY_PATH for steamclient.so).
+steamid: 339010
+# Worlds are SQLite databases in /game/Worlds/<world name>/.
+backupdir: /game/Worlds
+metrics:
+  # The server's query webserver (TCP, game port - 1) answers GET / with JSON
+  # that includes "playercount". There is no A2S reply on the Steam query port.
+  # The webserver starts right before "Dedicated server is ready!", so the first
+  # answer is also the ready signal.
+  strategy: http
+  interval: 30s
+  http:
+    port_env: RISINGWORLD_QUERY_PORT
+    port: 4254
+    path: /
+    players_field: playercount

@@ -149,7 +149,7 @@ strategy, only the phase is reported — so add a block to every new game that c
 
 Common keys:
 
-- **strategy**: `rcon`, `a2s`, `logregex`, or `none`.
+- **strategy**: `rcon`, `a2s`, `logregex`, `http`, or `none`.
 - **interval**: Poll interval as a Go duration (e.g. `30s`). Defaults to `30s`.
 - **ready.log_pattern**: Regex matched against the gameserver log that marks boot complete.
 
@@ -160,6 +160,7 @@ Pick exactly one strategy sub-block:
 | `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers), `port_env` (default `25575`), `password_env` | The game exposes RCON |
 | `a2s` | `a2s:` | `query_port_env` (default `27015`) | Steam/Source game with an A2S query port |
 | `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`) | No RCON/A2S — tail the log for join/leave events |
+| `http` | `http:` | `players_field` (required, numeric top-level JSON field), `port_env`, `port` (default `8080`), `path` (default `/`) | The game serves a local JSON status endpoint. A 200 with the field also marks the server ready |
 
 `report_names: true` shows the join/leave capture group as the player name in the BipOps player list. Leave it
 unset (count only) unless the capture is a display name; many games only log a Steam ID or other internal
@@ -167,7 +168,8 @@ id, which must not surface in the UI. Verify with a real join line.
 
 `port_env`/`password_env`/`query_port_env` name the **env var** holding the value, not the value
 itself; each has a fallback default when the var is empty or unset. Reference examples:
-`gameservers/palworld` (rcon), `gameservers/tf2` (a2s), `gameservers/minecraft` (logregex).
+`gameservers/palworld` (rcon), `gameservers/tf2` (a2s), `gameservers/minecraft` (logregex),
+`gameservers/risingworld` (http).
 
 ### Checklist
 
@@ -212,6 +214,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   console init), no RCON and ignores SIGTERM for saving; autosave also skips a paused (empty)
   world. Decompile `Assembly-CSharp.dll` with `nix-shell -p ilspycmd` to check save, quit and
   pause paths before designing a stop hook, and document the loss window in the game README.
+- **A Steam query port is not proof of A2S.** Rising World passes a query port to Steam's
+  GameServer.Init and binds it, yet never answers A2S_INFO. Probe it before choosing `a2s`;
+  its HTTP query webserver (`strategy: http`) was the working source.
+- **Servers that bind without SO_REUSEADDR cannot restart in the same container while query
+  connections sit in TIME_WAIT** (Rising World's webserver: `Address already in use`, exit 1).
+  svc-metrics polls every 30s, so a restore relaunch would hit it. Wait in `start.sh` for the
+  port to clear (see `gameservers/risingworld/start.sh`).
+- **`pkill -f`/`pgrep -f` inside `docker exec bash -c '...'` matches the bash -c itself** and
+  kills your own shell (exit 143). Use `pgrep <exact process name>` or anchor with `^`.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
