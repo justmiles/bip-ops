@@ -1,0 +1,21 @@
+game: American Truck Simulator
+usewine: false
+usex: false
+# 2239530 is the dedicated server tool (anonymous SteamCMD, about 1.4 GB).
+steamid: 2239530
+# The server home: server_config.sii, server_packages.sii/.dat (map, DLC and mods),
+# server.log.txt and the server's own cvars. There is no world save.
+backupdir: /game/ats-data
+configs:
+  "config/server_config.sii": "/game/ats-data/server_config.sii"
+metrics:
+  # The query_dedicated_port answers A2S_INFO with the live player count
+  # (verified on server 1.62.0.0s: "Players: 0/8", GameID 270880).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: ATS_QUERY_PORT
+    port: 27016
+  ready:
+    # "00:00:03.781 : [MP] Session running."
+    log_pattern: '\[MP\] Session running\.$'

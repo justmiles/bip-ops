@@ -66,6 +66,7 @@ Currently, BipOps supports the following games:
 - [**Archean**](./gameservers/archean/README.md)
 - [**Astro Colony**](./gameservers/astrocolony/README.md)
 - [**Beasts of Bermuda**](./gameservers/beastsofbermuda/README.md)
+- [**American Truck Simulator**](./gameservers/americantrucksimulator/README.md)
 
 Each game has its own configuration and management scripts.
 

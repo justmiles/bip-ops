@@ -258,6 +258,11 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   of a live log before deciding.
 - **One SteamCMD depot can ship both Linux and Windows builds** (Beasts of Bermuda: `LinuxServer/`
   and `WindowsServer/`, 3.6 GB each). Size the disk for both.
+- **SCS truck servers (ATS, ETS2) need exported map files and ignore `-homedir` on Linux.** The home
+  is `$XDG_DATA_HOME/<Game Name>` (spaces), so `gameservers/americantrucksimulator/scs-server.sh`
+  symlinks it to a space-free data dir. stdout is block-buffered: follow `server.log.txt` instead.
+  A rejected `server_logon_token` makes the server exit ("Steam log on failed - code 8"); the
+  launcher retries without it. ETS2 should reuse `scs-server.sh` with its own arguments.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
