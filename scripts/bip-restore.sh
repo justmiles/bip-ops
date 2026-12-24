@@ -15,6 +15,7 @@ SNAP="${1:-}"
 SNAPSHOT_ROOT="${BIPOPS_SNAPSHOT_ROOT:-/backups/snapshots}"
 SAFETY_ROOT="${BIPOPS_SAFETY_ROOT:-/backups/safety}"
 MAINT_FLAG="${BIPOPS_MAINTENANCE_FLAG:-/run/bipops-maintenance}"
+RELAUNCH_FLAG="${BIPOPS_RELAUNCH_FLAG:-/run/bipops-relaunch}"
 YAML="${BIPOPS_YAML:-/gameservers/${BIPOPS_GAMESERVER:-}/.bip-ops.yaml}"
 OWNER="${BIPOPS_OWNER:-bipops:bipops}"
 STOP_CMD="${BIPOPS_STOP_CMD:-bip-stop-game}"
@@ -35,9 +36,21 @@ if [ -z "$BACKUPDIR" ] || [ "$BACKUPDIR" = "null" ] || [ "$BACKUPDIR" = "/" ]; t
   exit 2
 fi
 
+# backupexcludes are not in the snapshot; exclude them here too so the restore
+# leaves them in place instead of deleting them (caches, logs).
+EXCLUDES=()
+if [ -f "$YAML" ]; then
+  while IFS= read -r pat; do
+    [ -n "$pat" ] && EXCLUDES+=("--exclude=$pat")
+  done < <(yq -r '.backupexcludes // [] | .[]' "$YAML")
+fi
+
 mkdir -p "$(dirname "$MAINT_FLAG")"
 touch "$MAINT_FLAG"
 trap 'rm -f "$MAINT_FLAG"' EXIT
+
+# bip-ops.sh removes this once it has seen the game stop and relaunched it.
+touch "$RELAUNCH_FLAG"
 
 log "stopping game"
 $STOP_CMD
@@ -47,7 +60,7 @@ SAFETY="$SAFETY_ROOT/$TS"
 log "safety snapshot -> $SAFETY"
 mkdir -p "$SAFETY"
 if [ -d "$BACKUPDIR" ]; then
-  rsync -a "$BACKUPDIR"/ "$SAFETY"/
+  rsync -a "${EXCLUDES[@]}" "$BACKUPDIR"/ "$SAFETY"/
 fi
 # prune old safety snapshots
 # shellcheck disable=SC2012
@@ -55,9 +68,16 @@ ls -1d "$SAFETY_ROOT"/*/ 2>/dev/null | sort -r | tail -n +"$((SAFETY_KEEP + 1))"
   rm -rf "$old"
 done
 
+# rsnapshot runs rsync with --relative, so a snapshot holds the full source path
+# (latest.0/game/<...>/<backupdir>). Restore from that subtree; copying the
+# snapshot root would nest it inside backupdir and delete the live files.
+if [ -d "$SRC/${BACKUPDIR#/}" ]; then
+  SRC="$SRC/${BACKUPDIR#/}"
+fi
+
 log "restoring $SNAP -> $BACKUPDIR"
 mkdir -p "$BACKUPDIR"
-rsync -a --delete "$SRC"/ "$BACKUPDIR"/
+rsync -a --delete "${EXCLUDES[@]}" "$SRC"/ "$BACKUPDIR"/
 
 log "fixing ownership"
 chown -R "$OWNER" "$BACKUPDIR" 2>/dev/null || [ "${BIPOPS_SKIP_CHOWN:-}" = "1" ]
