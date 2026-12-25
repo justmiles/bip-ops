@@ -324,7 +324,24 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   defaults (`;METADATA=(Diff=true...)`), so a managed key vanishing from the file is normal: merge
   the keys again on every start.
 - **Not every Wine server needs X.** Abiotic Factor (UE5) runs under distro Wine with `usex: false`
-  and `unset DISPLAY`. Try headless first; it saves the Xvfb process.
+  and `unset DISPLAY`. Try headless first; it saves the Xvfb process. Unity servers can still need
+  it in batch mode: V Rising exits 1 right after `Failed to create batch mode window` (Wine:
+  `nodrv_CreateWindow ... no driver could be loaded`) without a display.
+- **Servers that print their settings at boot leak passwords** (V Rising dumps its host settings JSON,
+  `"Password"` and RCON password included). Mask them in the log filter, not only on the command line.
+- **A Steam query port that is not listed may not answer A2S** (V Rising with `ListOnSteam: false`
+  binds the query port but never replies). For `strategy: a2s`, keep the listing on or the server
+  stays `starting`.
+- **Wine turns SIGINT into a console Ctrl+C**, which many Windows servers handle as "save and quit"
+  (V Rising: `SaveOnExit()`). To use it on stop (`gameservers/vrising/start.sh`): `wine X.exe` runs
+  the game as a separate process under `start.exe`, so send INT to the game's own pid
+  (`pgrep -f '^Z:.game.X\.exe'`); start it with TERM blocked *and HUP ignored*, because the
+  container stop also sends SIGHUP and Wine unblocks HUP in some threads (an inherited ignore holds,
+  Wine installs no HUP handler); keep `set -e` out of the stop trap (s6 TERMs the trap's own
+  `sleep`); give the game a private TERM-blocked Xvfb, since s6 stops `svc-x11` before the save;
+  and finish with `wineserver -k` plus killing Wine's autolaunched dbus, which inherit the block.
+- **`S6_KILL_GRACETIME` is a fixed wait.** A V Rising stop takes 15+ seconds with a 15000 grace even
+  though the game is gone after 5; size the grace to the measured save time, not generously.
 - **Match-based hosts exit when the match ends** (Warzone 2100 `--autohost` exits 0 after game over).
   Loop in `start.sh`: relaunch on exit 0, exit on any other code, and stop over the command interface
   (`shutdown now`) so a stop is not mistaken for a match end. See `gameservers/warzone2100/start.sh`.

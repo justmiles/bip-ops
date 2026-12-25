@@ -1,0 +1,18 @@
+game: V Rising
+usewine: true
+usex: false  # start.sh runs its own Xvfb (see there)
+# V Rising Dedicated Server (Windows only, Unity IL2CPP, anonymous SteamCMD, ~1.9 GB).
+steamid: 1829350
+# -persistentDataPath: Saves/v4/<SaveName>/ (autosaves) and Settings/ (host and
+# game settings, adminlist.txt, banlist.txt). Logs are written to /game/logs,
+# outside the backup.
+backupdir: /game/save-data
+configs: {}
+metrics:
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: VR_QUERY_PORT
+    port: 27016  # same fallback as start.sh
+  ready:
+    log_pattern: '\[Server\] Startup Completed'
