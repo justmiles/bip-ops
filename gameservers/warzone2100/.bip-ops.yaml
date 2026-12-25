@@ -1,0 +1,25 @@
+game: Warzone 2100
+usewine: false
+usex: false
+# Warzone 2100 is open source and not on Steam. install.sh unpacks the official
+# Ubuntu 24.04 package from the project's GitHub release.
+steamid: 0
+# Host identity (multiplay/players), settings, custom maps and the autohost file.
+# Matches are not saved: a restart ends the current match.
+backupdir: /game/wz2100
+backupexcludes:
+  - logs/
+  - replay/
+  - cache/
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh sends "status" to the command interface every 30s and turns the
+    # room status JSON into this line (printed on change, and 0 at each launch).
+    # Counts humans in player and spectator slots, not the host's own seat.
+    count_pattern: '^Players online: (\d+)$'
+  ready:
+    # Printed by the command interface once the game port is listening:
+    #   WZEVENT: readyForJoins: tcp 2100 <external ip> ****
+    log_pattern: '^WZEVENT: readyForJoins: tcp '

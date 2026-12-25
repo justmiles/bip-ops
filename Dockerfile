@@ -96,6 +96,13 @@ RUN curl -sfLo - https://github.com/mcuadros/ofelia/releases/download/v0.3.19/of
 RUN curl -fsSL https://get.jetify.com/devbox | bash -s -- -f \
     && chmod 0755 /usr/local/bin/devbox
 
+# Shared libraries for native servers installed from distro packages without apt
+# (warzone2100: the official Ubuntu 24.04 .deb is unpacked by install.sh)
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends libzip4t64 libprotobuf32t64 libphysfs1 \
+  && apt-get clean autoclean \
+  && rm -rf /var/lib/apt/lists/*
+
 RUN rm -rf /var/log/*
 
 # Copy s6-overlay configs

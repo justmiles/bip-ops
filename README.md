@@ -74,6 +74,7 @@ Currently, BipOps supports the following games:
 - [**Everlast: Undying Tale**](./gameservers/everlast/README.md)
 - [**Abiotic Factor**](./gameservers/abioticfactor/README.md)
 - [**No One Survived**](./gameservers/noonesurvived/README.md)
+- [**Warzone 2100**](./gameservers/warzone2100/README.md)
 
 Each game has its own configuration and management scripts.
 

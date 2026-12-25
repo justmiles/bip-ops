@@ -325,6 +325,14 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   the keys again on every start.
 - **Not every Wine server needs X.** Abiotic Factor (UE5) runs under distro Wine with `usex: false`
   and `unset DISPLAY`. Try headless first; it saves the Xvfb process.
+- **Match-based hosts exit when the match ends** (Warzone 2100 `--autohost` exits 0 after game over).
+  Loop in `start.sh`: relaunch on exit 0, exit on any other code, and stop over the command interface
+  (`shutdown now`) so a stop is not mistaken for a match end. See `gameservers/warzone2100/start.sh`.
+  To test a finished match without a human, join from a second copy of the game inside the container
+  (`warzone2100 --autogame --headless --join=127.0.0.1:2100`): it readies up so the match starts.
+- **Distro `.deb` servers need their library deps in the image.** `install.sh` runs as `bipops` (no apt),
+  so unpack with `dpkg-deb -x` and add missing shared libraries to the late `RUN apt-get` layer in the
+  Dockerfile (check with `ldd <binary> | grep "not found"`). Keep it late so the Wine layers stay cached.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
