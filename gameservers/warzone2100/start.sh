@@ -56,7 +56,8 @@ map_players() {
   done
 }
 
-MAP="${WZ2100_MAP:-Sk-Rush}"
+DEFAULT_MAP=Sk-Rush
+MAP="${WZ2100_MAP:-$DEFAULT_MAP}"
 MAX_PLAYERS="${WZ2100_MAX_PLAYERS:-}"
 if [ -z "$MAX_PLAYERS" ]; then
   MAX_PLAYERS=$(map_players "$MAP")
@@ -64,6 +65,19 @@ fi
 if ! [[ "$MAX_PLAYERS" =~ ^[0-9]+$ ]] || [ "$MAX_PLAYERS" -lt 2 ] || [ "$MAX_PLAYERS" -gt 10 ]; then
   echo "ERROR: unknown map '$MAP'. Use a built-in map name (see README) or put the map in $CFG/maps and set WZ2100_MAX_PLAYERS."
   exit 1
+fi
+
+# The platform passes the server size's player limit. A map with more slots
+# than that is not hosted: fall back to the default map instead.
+SIZE_LIMIT="${WZ2100_SIZE_MAX_PLAYERS:-}"
+if [ -n "$SIZE_LIMIT" ]; then
+  if ! [[ "$SIZE_LIMIT" =~ ^[0-9]+$ ]] || [ "$SIZE_LIMIT" -lt 2 ]; then
+    echo "WARNING: WZ2100_SIZE_MAX_PLAYERS='$SIZE_LIMIT' is not a number of at least 2; ignoring it" >&2
+  elif [ "$MAX_PLAYERS" -gt "$SIZE_LIMIT" ]; then
+    echo "Map $MAP has $MAX_PLAYERS slots but this server size allows $SIZE_LIMIT players; hosting the default map $DEFAULT_MAP instead. Pick a larger server size to play $MAP."
+    MAP="$DEFAULT_MAP"
+    MAX_PLAYERS=$(map_players "$MAP")
+  fi
 fi
 
 AI_PLAYERS=$(int_setting WZ2100_AI_PLAYERS 0 0 $((MAX_PLAYERS - 1)))

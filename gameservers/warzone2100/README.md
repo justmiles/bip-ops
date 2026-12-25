@@ -63,6 +63,7 @@ listing with `HOST_NOT_ACCESSIBLE` and players can only join by address.
 | `WZ2100_PASSWORD`         | _(empty)_         | Game password. Empty means none. Masked in the log.                                               |
 | `WZ2100_MAP`              | `Sk-Rush`         | Map (its `level` name). The player count comes from the map; see the map list below.              |
 | `WZ2100_MAX_PLAYERS`      | _(from map)_      | Only needed for a custom map whose player count cannot be read.                                    |
+| `WZ2100_SIZE_MAX_PLAYERS` | _(none)_          | Player limit of the server size (set by the platform). A map with more slots falls back to `Sk-Rush` with a log line. |
 | `WZ2100_AI_PLAYERS`       | `0`               | Slots filled with AI, counted from the last slot. At least one slot stays open for a human.       |
 | `WZ2100_AI`               | `nb_generic.js`   | AI script: `nb_generic.js` (NullBot), `Cobra.js`, `bonecrusher/bonecrusher.js`, `semperfi.js`, `nexus.js`. |
 | `WZ2100_AI_DIFFICULTY`    | `Medium`          | `Easy`, `Medium`, `Hard` or `Insane`.                                                             |
