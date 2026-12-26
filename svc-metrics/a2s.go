@@ -11,6 +11,7 @@ var a2sQuery = []byte{0xFF, 0xFF, 0xFF, 0xFF, 0x54, 'S', 'o', 'u', 'r', 'c', 'e'
 
 type a2sStrategy struct {
 	port        int
+	host        string // "", "loopback" or "container" (see A2SConfig.Host)
 	ready       *ReadyConfig
 	serverReady bool
 }
@@ -22,7 +23,15 @@ func newA2SStrategy(port int, ready *ReadyConfig) Strategy {
 func (s *a2sStrategy) Name() string { return "a2s" }
 
 func (s *a2sStrategy) Collect() (Sample, error) {
-	addr := fmt.Sprintf("127.0.0.1:%d", s.port)
+	host := "127.0.0.1"
+	if s.host == "container" {
+		ip, err := containerIPv4()
+		if err != nil {
+			return Sample{}, fmt.Errorf("a2s host: %w", err)
+		}
+		host = ip
+	}
+	addr := net.JoinHostPort(host, fmt.Sprint(s.port))
 	conn, err := net.DialTimeout("udp", addr, 5*time.Second)
 	if err != nil {
 		return Sample{}, fmt.Errorf("a2s dial: %w", err)
@@ -89,4 +98,21 @@ func indexByte(data []byte, start int, b byte) int {
 		}
 	}
 	return -1
+}
+
+// containerIPv4 returns the first non-loopback IPv4 address of this host (the
+// container's own address on its network).
+func containerIPv4() (string, error) {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return "", err
+	}
+	for _, a := range addrs {
+		if ipn, ok := a.(*net.IPNet); ok && !ipn.IP.IsLoopback() {
+			if ip4 := ipn.IP.To4(); ip4 != nil {
+				return ip4.String(), nil
+			}
+		}
+	}
+	return "", fmt.Errorf("no non-loopback IPv4 address")
 }

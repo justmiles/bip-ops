@@ -69,6 +69,10 @@ type A2SConfig struct {
 	QueryPortEnv string `yaml:"query_port_env"`
 	// Port is the fallback when query_port_env is unset or empty (default 27015).
 	Port int `yaml:"port"`
+	// Host picks the address queried: "" or "loopback" = 127.0.0.1, "container" =
+	// the container's own IPv4. Left 4 Dead binds 0.0.0.0 but never answers A2S
+	// sent from 127.0.0.1.
+	Host string `yaml:"host"`
 }
 
 // LogregexConfig holds the logregex: sub-block.

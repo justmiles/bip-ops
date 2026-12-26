@@ -108,4 +108,5 @@ A `.vpk` without the VPK file signature makes the server exit silently right aft
 
 `strategy: a2s` on the game port. The query answers with the live player count, including
 while the empty server hibernates (`Server is hibernating`), so readiness and player count
-keep working. The server prints no stable ready line.
+keep working. The server prints no stable ready line. The server ignores A2S queries sent from
+127.0.0.1, so the metrics block sets `host: container` (svc-metrics queries the container's own IPv4).

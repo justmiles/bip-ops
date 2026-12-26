@@ -15,9 +15,11 @@ configs:
 metrics:
   # The game port answers A2S with the live player count, also while the empty
   # server hibernates (tested on build 26742533: "Players: 0/4", folder
-  # left4dead, AppID 500).
+  # left4dead, AppID 500). It ignores A2S sent from 127.0.0.1, so query the
+  # container's own address.
   strategy: a2s
   interval: 30s
   a2s:
     query_port_env: L4D_PORT
     port: 27015  # same fallback as start.sh
+    host: container

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/hex"
+	"net"
 	"testing"
 )
 
@@ -49,5 +50,47 @@ func TestA2SPortFallback(t *testing.T) {
 	}
 	if p := st.(*a2sStrategy).port; p != 30000 {
 		t.Errorf("port = %d, want 30000 from env", p)
+	}
+}
+
+func TestA2SHost(t *testing.T) {
+	st, err := newStrategy(&MetricsConfig{Strategy: "a2s", A2S: &A2SConfig{Host: "container"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := st.(*a2sStrategy).host; h != "container" {
+		t.Errorf("host = %q, want container", h)
+	}
+	if _, err := newStrategy(&MetricsConfig{Strategy: "a2s", A2S: &A2SConfig{Host: "10.0.0.1"}}); err == nil {
+		t.Error("want an error for an unknown a2s host")
+	}
+}
+
+// The container probe answers from the host's own IPv4 when loopback is ignored.
+func TestA2SContainerHostQueries(t *testing.T) {
+	ip, err := containerIPv4()
+	if err != nil {
+		t.Skip("no non-loopback IPv4 here:", err)
+	}
+	conn, err := net.ListenPacket("udp4", ip+":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	reply, _ := hex.DecodeString(squad44A2SInfo)
+	go func() {
+		buf := make([]byte, 1400)
+		_, from, err := conn.ReadFrom(buf)
+		if err == nil {
+			_, _ = conn.WriteTo(reply, from)
+		}
+	}()
+	s := &a2sStrategy{port: conn.LocalAddr().(*net.UDPAddr).Port, host: "container"}
+	sample, err := s.Collect()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sample.ServerReady || sample.ActivePlayerCount != 0 {
+		t.Errorf("sample = %+v, want ready with 0 players", sample)
 	}
 }

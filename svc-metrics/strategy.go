@@ -55,7 +55,14 @@ func newStrategy(cfg *MetricsConfig) (Strategy, error) {
 		if err != nil {
 			return nil, fmt.Errorf("a2s query_port_env %q: %w", cfg.A2S.QueryPortEnv, err)
 		}
-		return newA2SStrategy(port, cfg.Ready), nil
+		switch cfg.A2S.Host {
+		case "", "loopback", "container":
+		default:
+			return nil, fmt.Errorf("a2s host %q: want loopback or container", cfg.A2S.Host)
+		}
+		st := newA2SStrategy(port, cfg.Ready).(*a2sStrategy)
+		st.host = cfg.A2S.Host
+		return st, nil
 
 	case "logregex":
 		if cfg.Logregex == nil {

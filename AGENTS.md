@@ -166,7 +166,7 @@ Pick exactly one strategy sub-block:
 | Strategy | Sub-block | Keys | Use when |
 |----------|-----------|------|----------|
 | `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers) or `count_regex` (first capture group is the count, e.g. `(\d+) players online`), `port_env` + `port` fallback (default `25575`), `password_env` + `password` fallback, `password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame) | The game exposes RCON |
-| `a2s` | `a2s:` | `query_port_env` + `port` fallback (default `27015`) | Steam/Source game with an A2S query port |
+| `a2s` | `a2s:` | `query_port_env` + `port` fallback (default `27015`), `host` (`loopback` default, or `container` for the container's own IPv4: Left 4 Dead ignores A2S from 127.0.0.1) | Steam/Source game with an A2S query port |
 | `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`), `count_pattern` (first capture group of the latest matching line is the count; overrides join/leave, e.g. `gameservers/cryofall`) | No RCON/A2S — tail the log for join/leave events or a periodic online count |
 | `http` | `http:` | `players_field` (required, numeric top-level JSON field), `port_env`, `port` (default `8080`), `path` (default `/`) | The game serves a local JSON status endpoint. A 200 with the field also marks the server ready |
 
@@ -391,7 +391,8 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   Left 4 Dead (222840) and Left 4 Dead 2 (222860) installed plain; the workaround also gave a full L4D2.
 - **Left 4 Dead servers default to lobby-only joins** (`sv_allow_lobby_connect_only 1`): direct `connect ip:port`
   is refused until the cfg sets 0. L4D has no `sv_setsteamaccount` (no GSLT), its mission files have CRLF line
-  endings, and versus always runs on Normal difficulty. A2S still answers while the empty server hibernates.
+  endings, and versus always runs on Normal difficulty. A2S still answers while the empty server hibernates, but not to
+  queries from 127.0.0.1: its metrics block sets `a2s.host: container`.
   A non-VPK file named `*.vpk` in `left4dead/addons` makes the server exit 0 after "Console initialized."
   with no error; `start.sh` moves such files aside.
 - **bipops-ui `bool` settings arrive as `true`/`false`.** Source and GoldSrc cfgs read `mp_friendlyfire true`
