@@ -1,0 +1,24 @@
+game: "ARK: Survival Evolved"
+usewine: false
+usex: false
+# ARK: Survival Evolved Dedicated Server (native Linux x86-64, Unreal Engine 4,
+# anonymous SteamCMD, ~22 GB with every official map).
+steamid: 376030
+# SavedArks/ (worlds, players, tribes), Config/LinuxServer/ (GameUserSettings.ini,
+# Game.ini). Logs/ stays out of the snapshots.
+backupdir: /game/ShooterGame/Saved
+backupexcludes:
+  - Logs/
+# start.sh merges its keys into GameUserSettings.ini: the server rewrites the
+# file on every stop, so it is never re-rendered.
+configs: {}
+metrics:
+  # The query port answers A2S with the live player count (tested against a
+  # real server: "Players: 0/10", map name, GameID 346110).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: ARK_QUERY_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    log_pattern: 'Full Startup: [0-9.]+ seconds'

@@ -353,6 +353,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   each; they ready up and keep receiving the game stream). Only the last joining `--autogame` player
   stays ready, since every join resets ready states. The image has no `ss`: measure traffic from
   `lo` in `/proc/net/dev` (JUST-373: ~37 kbps total for 2 spectators, 10 slots, 9 Hard AI).
+- **UE4 servers can write their log file only at exit** (ARK: Survival Evolved: `ShooterGame.log` stayed
+  empty for the whole run and stdout has almost nothing). Pass `-FORCELOGFLUSH` and follow the file.
+  ARK also logs its full command line (`Commandline: ...`), so keep passwords in `GameUserSettings.ini`.
+- **A teardown crash after the save is still a clean stop.** ARK saves on SIGTERM, then dies with
+  SIGSEGV or SIGABRT. Treat a signal exit after a stop request as success in `start.sh`, and set
+  `ulimit -c 0`. Map memory differs a lot (ARK: 5 GB for The Island, 12.5 GB for Genesis Part 2);
+  `gameservers/arksurvivalevolved/start.sh` reads the cgroup memory limit and falls back to the default map.
+- **An issue saying "32-bit" can be wrong.** Check the ELF class: `od -An -tx1 -N5 <binary>` ends in
+  `01` for 32-bit and `02` for 64-bit (ARK 376030 is 64-bit).
 - **Distro `.deb` servers need their library deps in the image.** `install.sh` runs as `bipops` (no apt),
   so unpack with `dpkg-deb -x` and add missing shared libraries to the late `RUN apt-get` layer in the
   Dockerfile (check with `ldd <binary> | grep "not found"`). Keep it late so the Wine layers stay cached.
