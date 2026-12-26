@@ -25,6 +25,8 @@ type rconStrategy struct {
 	countRegex   *regexp.Regexp
 	ready        *ReadyConfig
 	serverReady  bool
+	// login, when set, returns the password at each poll (password_file).
+	login func() string
 }
 
 func newRCONStrategy(port int, password, command, playersRegex string, ready *ReadyConfig) Strategy {
@@ -44,7 +46,11 @@ func newRCONStrategy(port int, password, command, playersRegex string, ready *Re
 func (s *rconStrategy) Name() string { return "rcon" }
 
 func (s *rconStrategy) Collect() (Sample, error) {
-	body, err := rconExec(s.port, s.password, s.command)
+	password := s.password
+	if s.login != nil {
+		password = s.login()
+	}
+	body, err := rconExec(s.port, password, s.command)
 	if err != nil {
 		return Sample{}, err
 	}
@@ -82,11 +88,25 @@ func rconExec(port int, password, command string) (string, error) {
 	if err := rconSend(conn, 2, rconTypeCommand, command); err != nil {
 		return "", fmt.Errorf("rcon cmd send: %w", err)
 	}
-	_, body, err := rconRecv(conn)
-	if err != nil {
-		return "", fmt.Errorf("rcon cmd recv: %w", err)
+	// Servers that follow the Valve spec (Squad) answer the login with an empty
+	// RESPONSE_VALUE and then the AUTH_RESPONSE, so the auth read above took the
+	// empty packet and the auth reply is still queued. Skip empty packets that
+	// carry the auth id; an id of -1 there is a rejected login. Any other packet
+	// is the reply (some servers do not echo the command id).
+	for i := 0; i < 3; i++ {
+		id, body, err := rconRecv(conn)
+		if err != nil {
+			return "", fmt.Errorf("rcon cmd recv: %w", err)
+		}
+		if int32(id) == -1 {
+			return "", fmt.Errorf("rcon auth rejected")
+		}
+		if id == 1 && body == "" {
+			continue
+		}
+		return body, nil
 	}
-	return body, nil
+	return "", fmt.Errorf("rcon cmd recv: no reply for the command")
 }
 
 func (s *rconStrategy) parseResponse(body string) (int, []string) {

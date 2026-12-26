@@ -30,8 +30,7 @@ func rconCLI(args []string) int {
 		fmt.Fprintln(os.Stderr, "rcon:", err)
 		return 1
 	}
-	password := cfg.RCON.PasswordPrefix + resolveStrEnv(cfg.RCON.PasswordEnv, cfg.RCON.Password)
-	body, err := rconExec(port, password, strings.Join(args, " "))
+	body, err := rconExec(port, cfg.RCON.loginPassword(), strings.Join(args, " "))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "rcon:", err)
 		return 1

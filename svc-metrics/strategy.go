@@ -34,6 +34,9 @@ func newStrategy(cfg *MetricsConfig) (Strategy, error) {
 		}
 		password := cfg.RCON.PasswordPrefix + resolveStrEnv(cfg.RCON.PasswordEnv, cfg.RCON.Password)
 		s := newRCONStrategy(port, password, cfg.RCON.Command, cfg.RCON.PlayersRegex, cfg.Ready).(*rconStrategy)
+		if cfg.RCON.PasswordFile != "" {
+			s.login = cfg.RCON.loginPassword
+		}
 		if cfg.RCON.CountRegex != "" {
 			re, err := regexp.Compile(cfg.RCON.CountRegex)
 			if err != nil {

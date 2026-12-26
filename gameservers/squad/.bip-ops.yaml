@@ -1,0 +1,30 @@
+game: Squad
+usewine: false
+usex: false
+# Squad Dedicated Server, Steam app 403240: native 64-bit Linux (UE5),
+# anonymous, about 14 GB. Clients use app 393380.
+steamid: 403240
+# Matches are not persistent. What must survive is the server config folder:
+# Bans.cfg (written by the game), Admins.cfg, the rotation files and the rest.
+backupdir: /game/SquadGame/ServerConfig
+configs:
+  "config/Server.cfg": "/game/SquadGame/ServerConfig/Server.cfg"
+  "config/MOTD.cfg": "/game/SquadGame/ServerConfig/MOTD.cfg"
+  "config/Admins.cfg": "/game/SquadGame/ServerConfig/Admins.cfg"
+  "config/Rcon.cfg": "/game/SquadGame/ServerConfig/Rcon.cfg"
+  "config/License.cfg": "/game/SquadGame/ServerConfig/License.cfg"
+metrics:
+  # Squad lists through EOS and does not answer Steam A2S on any port (tested
+  # 2026-12-26, v10.7.1). The remote console's ShowServerInfo reply is JSON
+  # with "PlayerCount_I":"N" (also "Password_b", "LICENSEDSERVER_b").
+  # start.sh always opens the console: on 127.0.0.1 with a random per-launch
+  # password unless SQUAD_RCON_PASSWORD is set, and writes the password to
+  # password_file (svc-metrics does not inherit the start.sh environment).
+  strategy: rcon
+  interval: 30s
+  rcon:
+    command: ShowServerInfo
+    count_regex: '"PlayerCount_I":"(\d+)"'
+    port_env: SQUAD_RCON_PORT
+    port: 21114  # same fallback as start.sh
+    password_file: /home/bipops/.bipops-rcon-secret

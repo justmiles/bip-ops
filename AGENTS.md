@@ -1,4 +1,4 @@
-# BipOps - Agent Context
+`password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame), `password_file` (read at every login, wins over `password_env`; for a secret `start.sh` makes per launch, e.g. `gameservers/squad`) | The game exposes RCON |# BipOps - Agent Context
 
 ## Project Overview
 
@@ -401,6 +401,16 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **Distro `.deb` servers need their library deps in the image.** `install.sh` runs as `bipops` (no apt),
   so unpack with `dpkg-deb -x` and add missing shared libraries to the late `RUN apt-get` layer in the
   Dockerfile (check with `ldd <binary> | grep "not found"`). Keep it late so the Wine layers stay cached.
+- **EOS-listed UE5 servers may not answer A2S at all** (Squad v10: Steam game server API initializes and
+  binds the query port, yet no port replies). Squad's console `ShowServerInfo` returns JSON with
+  `PlayerCount_I`; `gameservers/squad` polls it with `strategy: rcon`. svc-metrics does not inherit the
+  `start.sh` environment, so a per-launch console secret goes through `rcon.password_file`.
+- **Valve-spec RCON servers send an empty RESPONSE_VALUE before the auth reply** (Squad). Before 0.43.0
+  svc-metrics read that queued auth reply as the command reply and got an empty body; `rconExec` now
+  skips empty packets with the auth id.
+- **Squad's join password is runtime-only.** `AdminSetServerPassword` works only after the online
+  session exists and is cleared on every layer change, so `gameservers/squad/start.sh` re-applies it
+  whenever `ShowServerInfo` says `"Password_b":false`.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

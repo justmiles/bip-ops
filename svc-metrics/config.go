@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -59,6 +60,10 @@ type RCONConfig struct {
 	Password string `yaml:"password"`
 	// PasswordPrefix is prepended to the password at login (Frozen Flame wants "admin:<password>").
 	PasswordPrefix string `yaml:"password_prefix"`
+	// PasswordFile, when set and non-empty, is read on every login and wins over
+	// password_env. A game script writes a per-launch secret there (Squad), since
+	// svc-metrics does not inherit the environment of start.sh.
+	PasswordFile string `yaml:"password_file"`
 	// CountRegex, when set, reads the player count from its first capture group
 	// (e.g. "(\d+) players online") instead of counting players_regex matches.
 	CountRegex string `yaml:"count_regex"`
@@ -127,4 +132,18 @@ func (c *RCONConfig) defaultPort() int {
 		return c.Port
 	}
 	return 25575
+}
+
+// loginPassword is the RCON login: password_prefix plus the password_file
+// contents when that file exists and is non-empty, else password_env, else
+// password.
+func (c *RCONConfig) loginPassword() string {
+	if c.PasswordFile != "" {
+		if b, err := os.ReadFile(c.PasswordFile); err == nil {
+			if pw := strings.TrimSpace(string(b)); pw != "" {
+				return c.PasswordPrefix + pw
+			}
+		}
+	}
+	return c.PasswordPrefix + resolveStrEnv(c.PasswordEnv, c.Password)
 }

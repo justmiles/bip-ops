@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/binary"
 	"net"
+	"os"
 	"regexp"
+	"strconv"
 	"testing"
 )
 
@@ -109,5 +111,104 @@ func TestRCONDefaultPort(t *testing.T) {
 	}
 	if p := st.(*rconStrategy).port; p != 27015 {
 		t.Errorf("port = %d, want 27015 from rcon.port", p)
+	}
+}
+
+// Squad: the RCON secret is generated per launch by start.sh and written to
+// password_file, which is read on every poll and wins over password_env.
+func TestRCONPasswordFile(t *testing.T) {
+	reply := `{"MaxPlayers":40,"PlayerCount_I":"3","Password_b":true}`
+	port, gotPW := fakeRCON(t, 1, reply)
+	file := t.TempDir() + "/secret"
+	if err := os.WriteFile(file, []byte("abc123\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SQ_RCON_PORT", strconv.Itoa(port))
+	t.Setenv("SQ_RCON_PASSWORD", "fromenv")
+	st, err := newStrategy(&MetricsConfig{Strategy: "rcon", RCON: &RCONConfig{
+		Command:      "ShowServerInfo",
+		CountRegex:   `"PlayerCount_I":"(\d+)"`,
+		PortEnv:      "SQ_RCON_PORT",
+		PasswordEnv:  "SQ_RCON_PASSWORD",
+		PasswordFile: file,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := st.Collect()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pw := <-gotPW; pw != "abc123" {
+		t.Errorf("password = %q, want the file contents", pw)
+	}
+	if s.ActivePlayerCount != 3 || !s.ServerReady {
+		t.Errorf("sample = %+v, want 3 players and ready", s)
+	}
+}
+
+func TestRCONPasswordFileMissingFallsBackToEnv(t *testing.T) {
+	c := &RCONConfig{PasswordEnv: "SQ_RCON_PASSWORD", PasswordFile: t.TempDir() + "/none"}
+	t.Setenv("SQ_RCON_PASSWORD", "fromenv")
+	if got := c.loginPassword(); got != "fromenv" {
+		t.Errorf("loginPassword = %q, want fromenv", got)
+	}
+}
+
+// Squad follows the Valve spec: the login gets an empty RESPONSE_VALUE (id 1)
+// before the AUTH_RESPONSE (id 1), so the command reply is the third packet.
+func TestRCONExecSkipsSpecAuthPackets(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		if _, _, err := rconRecv(conn); err != nil {
+			return
+		}
+		writePacket(conn, 1, 0, "")
+		writePacket(conn, 1, 2, "")
+		id, _, err := rconRecv(conn)
+		if err != nil {
+			return
+		}
+		writePacket(conn, int32(id), 0, `{"PlayerCount_I":"7"}`)
+	}()
+	body, err := rconExec(ln.Addr().(*net.TCPAddr).Port, "pw", "ShowServerInfo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body != `{"PlayerCount_I":"7"}` {
+		t.Errorf("body = %q", body)
+	}
+}
+
+func TestRCONExecSpecAuthRejected(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		if _, _, err := rconRecv(conn); err != nil {
+			return
+		}
+		writePacket(conn, 1, 0, "")
+		writePacket(conn, -1, 2, "")
+		_, _, _ = rconRecv(conn)
+	}()
+	if _, err := rconExec(ln.Addr().(*net.TCPAddr).Port, "bad", "ShowServerInfo"); err == nil {
+		t.Fatal("want an auth error")
 	}
 }
