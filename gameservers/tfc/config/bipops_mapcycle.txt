@@ -1,0 +1,3 @@
+{{range (strings.Split "," (getenv "TFC_MAPCYCLE" "2fort,well,dustbowl,avanti,badlands,casbah,cz2,epicenter,flagrun,hunted,ravelin,rock2,warpath,crossover2")) -}}
+{{strings.TrimSpace .}}
+{{end -}}

@@ -1,0 +1,23 @@
+game: "Team Fortress Classic"
+usewine: false
+usex: false
+# Half-Life Dedicated Server, app 90 with "+app_set_config 90 mod tfc"
+# (native 32-bit Linux, anonymous, ~1 GB). steamid 0 makes update-game run
+# install.sh, which uses the shared HLDS installer in gameservers/_hlds.
+steamid: 0
+# Settings (bipops.cfg, bipops_mapcycle.txt, custom.cfg) and custom maps and
+# content. The engine searches tfc_downloads after tfc. A TFC match keeps
+# nothing across a restart, so there is no world to back up.
+backupdir: /game/tfc_downloads
+configs:
+  "config/bipops.cfg": "/game/tfc_downloads/bipops.cfg"
+  "config/bipops_mapcycle.txt": "/game/tfc_downloads/bipops_mapcycle.txt"
+metrics:
+  # The game port answers A2S with the live player count (folder tfc).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: TFC_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    log_pattern: 'Connection to Steam servers successful'

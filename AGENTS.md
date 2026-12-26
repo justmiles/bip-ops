@@ -390,7 +390,10 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   backupdir. `<mod>_addon` is not searched by the server. The `steamclient.so` in `/game` fails
   (`Unable to initialize Steam`): link SteamCMD's `linux32/steamclient.so` into `~/.steam/sdk32`. The engine
   prints every remote console packet with its password, even bad ones: mask with `mask-passwords.sed`.
-  It also echoes a queried password cvar (`"sv_password" is "..."`), masked since 0.45.0. Half-Life itself
+  It also echoes a queried password cvar (`"sv_password" is "..."`), masked since 0.45.0. With `log on`, every map start also logs
+  `Server cvar "sv_password" = "..."` (seen on TFC, masked since 0.46.0). Team Fortress Classic (`gameservers/tfc`)
+  has its own password cvar `tfc_adminpwd`: always set blank and masked too. TFC friendly fire is the `mp_teamplay`
+  bit field, not `mp_friendlyfire`. Half-Life itself
   (`gameservers/halflife`, mod `valve`) uses the same scripts unchanged, and `valve_downloads` is searched too.
   An empty server does reach the time limit, but holds intermission 120 s (no one to press a key) before the
   next map: wait that long when testing a map rotation without players.
