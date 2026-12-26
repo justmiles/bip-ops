@@ -91,40 +91,82 @@ esac
 HUMAN_SLOTS=$((MAX_PLAYERS - AI_PLAYERS))
 START_PLAYERS=$(int_setting WZ2100_START_PLAYERS "$HUMAN_SLOTS" 1 "$HUMAN_SLOTS")
 
+# Game name for the public lobby (wzlobby.wz2100.net). Its name filter refuses
+# some names with INPUT_VALIDATION_FAILED, and it bans hosts that keep sending
+# a refused name. Every name with "Warzone" in it has been refused so far
+# ("BipOps Warzone 2100", "BipOps Warzone"); "BipOps Skirmish" was accepted.
+# A refused name is recorded in $REJECTED_NAMES and never sent again: the room
+# opens under $FALLBACK_NAME instead.
+FALLBACK_NAME="BipOps Skirmish"
+REJECTED_NAMES="$CFG/lobby-rejected-names"
+NAME_FILE=/tmp/wz2100-lobby-name
+REQUESTED_NAME="${WZ2100_SERVER_NAME:-$FALLBACK_NAME}"
+touch "$REJECTED_NAMES"
+
+name_refused() {
+  local name="$1"
+  [[ "${name,,}" == *warzone* ]] || grep -qxF -- "$name" "$REJECTED_NAMES"
+}
+
+# Prints the name to host under, and explains a substitution in the log.
+lobby_name() {
+  if ! name_refused "$REQUESTED_NAME"; then
+    echo "$REQUESTED_NAME"
+    return
+  fi
+  if [ "$REQUESTED_NAME" != "$FALLBACK_NAME" ] && ! grep -qxF -- "$FALLBACK_NAME" "$REJECTED_NAMES"; then
+    local why="it refused this name before"
+    [[ "${REQUESTED_NAME,,}" == *warzone* ]] && why="names containing 'Warzone' are refused"
+    echo "Lobby name: the public lobby refuses the game name '$REQUESTED_NAME' ($why); listing the game as '$FALLBACK_NAME' instead. Change the Game Name setting to pick your own." >&2
+    echo "$FALLBACK_NAME"
+    return
+  fi
+  echo "Lobby name: the public lobby refused '$REQUESTED_NAME' and '$FALLBACK_NAME'; the game is not listed in the public lobby. Players can still join by address. Change the Game Name setting." >&2
+  echo "$REQUESTED_NAME"
+}
+
 # The autohost file is JSON; jq quotes the name and password safely.
-jq -n \
-  --arg map "$MAP" \
-  --argjson maxPlayers "$MAX_PLAYERS" \
-  --argjson scavengers "$(int_setting WZ2100_SCAVENGERS 0 0 2)" \
-  --argjson alliances "$(int_setting WZ2100_ALLIANCES 0 0 3)" \
-  --argjson powerLevel "$(int_setting WZ2100_POWER_LEVEL 1 0 2)" \
-  --argjson bases "$(int_setting WZ2100_BASES 1 1 3)" \
-  --argjson techLevel "$(int_setting WZ2100_TECH_LEVEL 1 1 4)" \
-  --argjson specSlots "$(int_setting WZ2100_SPECTATOR_SLOTS 2 0 10)" \
-  --arg name "${WZ2100_SERVER_NAME:-BipOps Skirmish}" \
-  --arg password "${WZ2100_PASSWORD:-}" \
-  --argjson aiPlayers "$AI_PLAYERS" \
-  --arg ai "$AI_SCRIPT" \
-  --arg difficulty "$AI_DIFFICULTY" \
-  '{
-    challenge: ({
-      map: $map,
-      maxPlayers: $maxPlayers,
-      scavengers: $scavengers,
-      alliances: $alliances,
-      powerLevel: $powerLevel,
-      bases: $bases,
-      name: $name,
-      techLevel: $techLevel,
-      spectatorHost: true,
-      openSpectatorSlots: $specSlots,
-      blindMode: "none"
-    } + (if $password != "" then {gamePassword: $password} else {} end))
-  } + (
-    [range($maxPlayers - $aiPlayers; $maxPlayers)
-      | {key: "player_\(.)", value: {ai: $ai, difficulty: $difficulty}}]
-    | from_entries
-  )' >"$CFG/autohost/$AUTOHOST_FILE"
+SCAVENGERS=$(int_setting WZ2100_SCAVENGERS 0 0 2)
+ALLIANCES=$(int_setting WZ2100_ALLIANCES 0 0 3)
+POWER_LEVEL=$(int_setting WZ2100_POWER_LEVEL 1 0 2)
+BASES=$(int_setting WZ2100_BASES 1 1 3)
+TECH_LEVEL=$(int_setting WZ2100_TECH_LEVEL 1 1 4)
+SPEC_SLOTS=$(int_setting WZ2100_SPECTATOR_SLOTS 2 0 10)
+write_autohost() {
+  jq -n \
+    --arg map "$MAP" \
+    --argjson maxPlayers "$MAX_PLAYERS" \
+    --argjson scavengers "$SCAVENGERS" \
+    --argjson alliances "$ALLIANCES" \
+    --argjson powerLevel "$POWER_LEVEL" \
+    --argjson bases "$BASES" \
+    --argjson techLevel "$TECH_LEVEL" \
+    --argjson specSlots "$SPEC_SLOTS" \
+    --arg name "$1" \
+    --arg password "${WZ2100_PASSWORD:-}" \
+    --argjson aiPlayers "$AI_PLAYERS" \
+    --arg ai "$AI_SCRIPT" \
+    --arg difficulty "$AI_DIFFICULTY" \
+    '{
+      challenge: ({
+        map: $map,
+        maxPlayers: $maxPlayers,
+        scavengers: $scavengers,
+        alliances: $alliances,
+        powerLevel: $powerLevel,
+        bases: $bases,
+        name: $name,
+        techLevel: $techLevel,
+        spectatorHost: true,
+        openSpectatorSlots: $specSlots,
+        blindMode: "none"
+      } + (if $password != "" then {gamePassword: $password} else {} end))
+    } + (
+      [range($maxPlayers - $aiPlayers; $maxPlayers)
+        | {key: "player_\(.)", value: {ai: $ai, difficulty: $difficulty}}]
+      | from_entries
+    )' >"$CFG/autohost/$AUTOHOST_FILE"
+}
 
 ARGS=(
   "--configdir=$CFG"
@@ -156,18 +198,46 @@ for k in ${WZ2100_ADMIN_PUBLIC_KEYS//,/ }; do
   ARGS+=("--addlobbyadminpublickey=$k")
 done
 
+# Reopen the room after a failed lobby listing: the game asks the lobby only
+# once, when the room opens, and never retries. Only an empty room that no
+# player has joined is reopened (the error arrives right after the room
+# opens), at most $RELIST_MAX times in a row; the main loop waits the given
+# seconds before it starts the new room.
+RELIST_FILE=/tmp/wz2100-relist
+RELIST_COUNT=/tmp/wz2100-relist-count
+RELIST_MAX="${WZ2100_RELIST_MAX:-3}"
+RELIST_DELAY="${WZ2100_RELIST_SECONDS:-60}"
+rm -f "$RELIST_FILE" "$RELIST_COUNT"
+relist() {
+  local delay="$1" why="$2" n
+  n=$(cat "$RELIST_COUNT" 2>/dev/null || echo 0)
+  if [ "$joined" != "0" ] || [ "$last" != "0" ]; then
+    echo "Lobby: $why; not reopening the room because a player is in it."
+    return
+  fi
+  if [ "$n" -ge "$RELIST_MAX" ]; then
+    echo "Lobby: $why; already reopened $n times, giving up until the next match. Players can join by address."
+    return
+  fi
+  echo $((n + 1)) >"$RELIST_COUNT"
+  echo "$delay" >"$RELIST_FILE"
+  echo "Lobby: $why; reopening the empty room in $delay seconds (attempt $((n + 1)) of $RELIST_MAX)."
+  echo "shutdown now" >&3
+}
+
 # Output filter. It runs with TERM ignored so it still drains the last lines
 # after a stop. It:
 #  - hides the game password, which readyForJoins echoes as its last field;
 #  - turns the room status JSON (players, IPs, keys) into one count line,
 #    "Players online: N", printed when the count changes (metrics count_pattern);
-#  - decodes the base64 reason of lobby errors;
+#  - decodes the base64 reason of lobby errors and reopens an empty room
+#    after a failed listing (see relist below);
 #  - drops the harmless "xdg-mime: not found" line.
 # A player is any connected human in a player or spectator slot, except the
 # host's own spectator seat and players who have left a running match.
 filter_output() {
   trap '' TERM INT
-  local line json count last=""
+  local line json count last="" joined=0 code name
   echo "Players online: 0"
   last=0
   while IFS= read -r line; do
@@ -199,6 +269,27 @@ filter_output() {
       # bans hosts that keep sending a rejected name.
       echo "$line"
       echo "Lobby error: $(base64 -d <<<"${line##* }" 2>/dev/null | tr -d '\n')"
+      code="${line#*lobbyerror (}"
+      code="${code%%)*}"
+      name=$(cat "$NAME_FILE" 2>/dev/null || true)
+      if [ "$code" == "INPUT_VALIDATION_FAILED" ]; then
+        echo "Lobby name: the public lobby refused the game name '$name'. The game is not listed; players can join by address only. It will not be sent again."
+        grep -qxF -- "$name" "$REJECTED_NAMES" 2>/dev/null || echo "$name" >>"$REJECTED_NAMES"
+        if [ "$(lobby_name 2>/dev/null)" != "$name" ]; then
+          relist 2 "the game name was refused"
+        fi
+      else
+        relist "$RELIST_DELAY" "the listing failed ($code)"
+      fi
+      ;;
+    "WZEVENT: lobbyid: "*)
+      echo "$line"
+      echo "Listed in the public lobby as '$(cat "$NAME_FILE" 2>/dev/null)' (lobby game id ${line##* })"
+      rm -f "$RELIST_COUNT"
+      ;;
+    "WZEVENT: player join: "*)
+      joined=1
+      echo "$line"
       ;;
     *"xdg-mime: not found"*) ;;
     *) echo "$line" ;;
@@ -235,6 +326,9 @@ trap 'kill "$POLL_PID" 2>/dev/null || true' EXIT
 
 echo "Starting Warzone 2100 $(cat "$WZ_DIR/.version" 2>/dev/null) on TCP port $PORT: map $MAP, $MAX_PLAYERS slots ($AI_PLAYERS AI), starts with $START_PLAYERS players"
 while true; do
+  NAME=$(lobby_name)
+  echo "$NAME" >"$NAME_FILE"
+  write_autohost "$NAME"
   # s6 and bip-stop-game send SIGTERM to every process. The server inherits
   # TERM/INT as ignored; this script's trap sends "shutdown now" instead.
   (
@@ -254,6 +348,15 @@ while true; do
     echo "Warzone 2100 exited with code $RC"
     exit "$RC"
   fi
+  if [ -f "$RELIST_FILE" ]; then
+    DELAY=$(cat "$RELIST_FILE")
+    rm -f "$RELIST_FILE"
+    echo "Reopening the room for the public lobby"
+    sleep "$DELAY" &
+    wait $! || true
+    continue
+  fi
+  rm -f "$RELIST_COUNT"
   echo "Match ended; opening a new lobby"
   sleep 2
 done

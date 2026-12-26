@@ -59,7 +59,7 @@ listing with `HOST_NOT_ACCESSIBLE` and players can only join by address.
 
 | Variable                  | Default           | Description                                                                                       |
 | ------------------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
-| `WZ2100_SERVER_NAME`      | `BipOps Skirmish` | Game name in the lobby. The public lobby rejects some names (see Notes).                          |
+| `WZ2100_SERVER_NAME`      | `BipOps Skirmish` | Game name in the lobby. A name the lobby refuses (any name containing "Warzone") is listed as `BipOps Skirmish` instead (see Notes). |
 | `WZ2100_PASSWORD`         | _(empty)_         | Game password. Empty means none. Masked in the log.                                               |
 | `WZ2100_MAP`              | `Sk-Rush`         | Map (its `level` name). The player count comes from the map; see the map list below.              |
 | `WZ2100_MAX_PLAYERS`      | _(from map)_      | Only needed for a custom map whose player count cannot be read.                                    |
@@ -84,6 +84,8 @@ listing with `HOST_NOT_ACCESSIBLE` and players can only join by address.
 | `WZ2100_ADMIN_HASHES`      | _(empty)_ | Lobby admin player hashes (comma separated).                                               |
 | `WZ2100_ADMIN_PUBLIC_KEYS` | _(empty)_ | Lobby admin public keys (base64, comma separated).       |
 | `WZ2100_STATUS_SECONDS`    | `30`      | How often `start.sh` asks the command interface for the room status (player count).    |
+| `WZ2100_RELIST_MAX`        | `3`       | Times in a row an empty room is reopened after a failed lobby listing.                 |
+| `WZ2100_RELIST_SECONDS`    | `60`      | Wait before reopening the room after a failed listing (not a refused name).            |
 
 A player shows their own hash and public key by typing `/me` in a game lobby (see the project's `doc/PlayerKeys.md`). Keys change when a player changes their name.
 
@@ -120,10 +122,20 @@ Custom maps go in `/game/wz2100/maps` (the `.wz` file); `start.sh` reads the pla
   with a room status JSON line. The output filter replaces that line (it holds player IPs and
   keys) with `Players online: N` when the count changes. N counts humans in player and spectator
   slots, not the host's own seat and not players who left a running match.
-- **Lobby name check:** the public lobby rejects some game names with `INPUT_VALIDATION_FAILED`
-  ("Game name not acceptable. You will be banned from the server if you keep this up.").
-  `BipOps Warzone 2100` was rejected in testing; `BipOps Skirmish` was accepted. The filter logs
-  the decoded reason as `Lobby error: ...`. Players can still join a rejected game by address.
+- **Lobby name check:** the public lobby refuses some game names with `INPUT_VALIDATION_FAILED`
+  ("Game name not acceptable. You will be banned from the server if you keep this up."), and
+  bans hosts that keep sending one. Every name containing "Warzone" has been refused so far
+  (`BipOps Warzone 2100`, `BipOps Warzone`); `BipOps Skirmish` is accepted. `start.sh` never sends
+  a name containing "Warzone" or a name the lobby refused before (recorded in
+  `/game/wz2100/lobby-rejected-names`): it hosts as `BipOps Skirmish` and logs
+  `Lobby name: ...` with the reason. When the lobby refuses another name, the name is recorded and
+  the still-empty room reopens once under `BipOps Skirmish`.
+- **Lobby listing:** the game asks the lobby for a listing once, when it opens the room, and
+  never retries. On success it prints `WZEVENT: lobbyid: <id>` and the filter adds
+  `Listed in the public lobby as '<name>' ...`. On any other lobby error (`HOST_NOT_ACCESSIBLE`,
+  no answer) `start.sh` reopens the room after `WZ2100_RELIST_SECONDS`, at most
+  `WZ2100_RELIST_MAX` times in a row, and only while no player has joined it. A finished match
+  resets the count.
 - **Starting a match:** the game starts when every open player slot is filled (or closed by an
   admin) and every human is ready. A host with only AI never starts: at least one human must join.
 - The game password is echoed by the `readyForJoins` event; the filter masks it.

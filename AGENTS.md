@@ -366,6 +366,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   each; they ready up and keep receiving the game stream). Only the last joining `--autogame` player
   stays ready, since every join resets ready states. The image has no `ss`: measure traffic from
   `lo` in `/proc/net/dev` (JUST-373: ~37 kbps total for 2 spectators, 10 slots, 9 Hard AI).
+  The public lobby refuses game names containing "Warzone" (INPUT_VALIDATION_FAILED, and it bans
+  hosts that repeat a refused name) and the game asks for a listing only once per room. Never
+  test a refused name against the real lobby: the sandbox and live servers share one public IP.
+  Test the filter with a stub binary that prints the `WZEVENT: lobbyerror` line instead. A
+  listing from the sandbox always ends in HOST_NOT_ACCESSIBLE (no port forward), which still
+  proves the name passed the lobby's name check. The success event is `WZEVENT: lobbyid: <id>`.
 - **UE4 servers can write their log file only at exit** (ARK: Survival Evolved: `ShooterGame.log` stayed
   empty for the whole run and stdout has almost nothing). Pass `-FORCELOGFLUSH` and follow the file.
   ARK also logs its full command line (`Commandline: ...`), so keep passwords in `GameUserSettings.ini`.
