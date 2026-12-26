@@ -1,0 +1,29 @@
+game: "Counter-Strike: Condition Zero"
+usewine: false
+usex: false
+# Half-Life Dedicated Server, app 90 with "+app_set_config 90 mod czero"
+# (native 32-bit Linux, anonymous, ~1.3 GB with the cstrike folder it builds on:
+# czero/liblist.gam has fallback_dir "cstrike"). steamid 0 makes update-game run
+# install.sh, which uses the shared HLDS installer in gameservers/_hlds; its check
+# covers czero and cstrike. Not Counter-Strike 1.6 (cs16), Source (css) or CS2 (cs2).
+steamid: 0
+# Settings (bipops.cfg, bipops_mapcycle.txt, custom.cfg) and custom maps and
+# content (bot navigation files the server builds for custom maps land here too).
+# The engine searches czero_downloads after czero. Nothing else in the match
+# survives a restart, so there is no world to back up.
+backupdir: /game/czero_downloads
+configs:
+  "config/bipops.cfg": "/game/czero_downloads/bipops.cfg"
+  "config/bipops_mapcycle.txt": "/game/czero_downloads/bipops_mapcycle.txt"
+metrics:
+  # The game port answers A2S (folder czero, GameID 80). Its player count
+  # includes the official bots; exclude_bots subtracts the reply's bot count so
+  # a server with only bots reports 0 and can still stop when idle.
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: CZERO_PORT
+    port: 27015  # same fallback as start.sh
+    exclude_bots: true
+  ready:
+    log_pattern: 'Connection to Steam servers successful'

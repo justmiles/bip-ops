@@ -7,7 +7,7 @@ HLDS_MANIFEST=/game/steamapps/appmanifest_${HLDS_APP}.acf
 # engine, valve and mod folders, the mod's game library, its maps, and an app
 # manifest with SharedDepots (partial app 90 downloads lack it) for this mod.
 hlds_install_problem() {
-  local f lib maps
+  local f lib maps fb
   for f in hlds_linux engine_i486.so filesystem_stdio.so valve/liblist.gam "$MOD/liblist.gam"; do
     [ -s "/game/$f" ] || { echo "missing /game/$f"; return; }
   done
@@ -16,7 +16,29 @@ hlds_install_problem() {
   [ -s "/game/$MOD/$lib" ] || { echo "missing game library /game/$MOD/$lib"; return; }
   maps=$(find "/game/$MOD/maps" -maxdepth 1 -name '*.bsp' 2>/dev/null | wc -l)
   [ "$maps" -gt 0 ] || { echo "no maps in /game/$MOD/maps"; return; }
+  # A mod that builds on another one (Condition Zero: fallback_dir "cstrike") needs
+  # that folder too: the engine loads its models, sounds and maps from there.
+  fb=$(hlds_fallback_dir)
+  if [ -n "$fb" ]; then
+    [ -s "/game/$fb/liblist.gam" ] || { echo "missing /game/$fb/liblist.gam (fallback_dir of $MOD)"; return; }
+    maps=$(find "/game/$fb/maps" -maxdepth 1 -name "*.bsp" 2>/dev/null | wc -l)
+    [ "$maps" -gt 0 ] || { echo "no maps in /game/$fb/maps (fallback_dir of $MOD)"; return; }
+  fi
   [ -f "$HLDS_MANIFEST" ] || { echo "missing $HLDS_MANIFEST"; return; }
   grep -q '"SharedDepots"' "$HLDS_MANIFEST" || { echo "$HLDS_MANIFEST has no SharedDepots (partial download)"; return; }
   grep -Eq "\"mod\"[[:space:]]+\"$MOD\"" "$HLDS_MANIFEST" || { echo "$HLDS_MANIFEST is not configured for mod $MOD"; return; }
+}
+
+# Prints the mod's fallback_dir from liblist.gam (Condition Zero: cstrike), or nothing.
+hlds_fallback_dir() {
+  sed -n -E 's/^fallback_dir[[:space:]]+"([^"]+)".*/\1/p' "/game/$MOD/liblist.gam" 2>/dev/null | head -n1
+}
+
+# True when map $1 exists in the mod, its _downloads folder or its fallback_dir.
+hlds_map_exists() {
+  local m="$1" fb
+  [ -n "$m" ] || return 1
+  [ -f "/game/$MOD/maps/$m.bsp" ] || [ -f "/game/${MOD}_downloads/maps/$m.bsp" ] && return 0
+  fb=$(hlds_fallback_dir)
+  [ -n "$fb" ] && [ -f "/game/$fb/maps/$m.bsp" ]
 }

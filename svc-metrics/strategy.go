@@ -65,6 +65,7 @@ func newStrategy(cfg *MetricsConfig) (Strategy, error) {
 		}
 		st := newA2SStrategy(port, cfg.Ready).(*a2sStrategy)
 		st.host = cfg.A2S.Host
+		st.excludeBots = cfg.A2S.ExcludeBots
 		return st, nil
 
 	case "logregex":

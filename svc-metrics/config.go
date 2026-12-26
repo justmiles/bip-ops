@@ -78,6 +78,10 @@ type A2SConfig struct {
 	// the container's own IPv4. Left 4 Dead binds 0.0.0.0 but never answers A2S
 	// sent from 127.0.0.1.
 	Host string `yaml:"host"`
+	// ExcludeBots subtracts the bot count of the A2S_INFO reply from its player
+	// count (Condition Zero lists its official bots as players, so a server with
+	// only bots would never stop when idle).
+	ExcludeBots bool `yaml:"exclude_bots"`
 }
 
 // LogregexConfig holds the logregex: sub-block.

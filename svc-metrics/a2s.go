@@ -12,6 +12,7 @@ var a2sQuery = []byte{0xFF, 0xFF, 0xFF, 0xFF, 0x54, 'S', 'o', 'u', 'r', 'c', 'e'
 type a2sStrategy struct {
 	port        int
 	host        string // "", "loopback" or "container" (see A2SConfig.Host)
+	excludeBots bool   // report players minus bots (see A2SConfig.ExcludeBots)
 	ready       *ReadyConfig
 	serverReady bool
 }
@@ -53,9 +54,13 @@ func (s *a2sStrategy) Collect() (Sample, error) {
 		}
 	}
 
-	count, err := parseA2SInfo(buf[:n])
+	info, err := parseA2SInfo(buf[:n])
 	if err != nil {
 		return Sample{}, fmt.Errorf("a2s parse: %w", err)
+	}
+	count := info.players
+	if s.excludeBots {
+		count = info.humans()
 	}
 
 	s.serverReady = true
@@ -77,34 +82,52 @@ func a2sExchange(conn net.Conn, query, buf []byte) (int, error) {
 	return n, nil
 }
 
-// parseA2SInfo extracts the player count from an A2S_INFO (0x49) response.
+// a2sInfo holds the counts of an A2S_INFO reply.
+type a2sInfo struct {
+	players int // clients in the game, bots included
+	bots    int // bots among them (0 when the reply ends before the field)
+}
+
+// humans is the player count without bots, never below 0.
+func (i a2sInfo) humans() int {
+	if i.bots >= i.players {
+		return 0
+	}
+	return i.players - i.bots
+}
+
+// parseA2SInfo extracts the player and bot counts from an A2S_INFO (0x49) response.
 // Response layout (after 4-byte FF prefix):
 //
-//	[0x49] [protocol] [name\0] [map\0] [folder\0] [game\0] [2 bytes appid] [1 byte players] ...
-func parseA2SInfo(data []byte) (int, error) {
+//	[0x49] [protocol] [name\0] [map\0] [folder\0] [game\0] [2 bytes appid] [1 byte players] [1 byte max players] [1 byte bots] ...
+func parseA2SInfo(data []byte) (a2sInfo, error) {
 	if len(data) < 6 {
-		return 0, fmt.Errorf("response too short (%d bytes)", len(data))
+		return a2sInfo{}, fmt.Errorf("response too short (%d bytes)", len(data))
 	}
 	// Skip 4-byte prefix (0xFF x4) + 1 byte type + 1 byte protocol
 	off := 6
 	if data[4] != 0x49 {
 		// A challenge (0x41) is answered in Collect before parsing.
-		return 0, fmt.Errorf("unexpected response type 0x%02x (expected 0x49)", data[4])
+		return a2sInfo{}, fmt.Errorf("unexpected response type 0x%02x (expected 0x49)", data[4])
 	}
 	// Skip 4 null-terminated strings: name, map, folder, game
 	for i := 0; i < 4; i++ {
 		idx := indexByte(data, off, 0x00)
 		if idx < 0 {
-			return 0, fmt.Errorf("malformed A2S_INFO response (missing string %d)", i)
+			return a2sInfo{}, fmt.Errorf("malformed A2S_INFO response (missing string %d)", i)
 		}
 		off = idx + 1
 	}
 	// Skip 2-byte app ID
 	off += 2
 	if off >= len(data) {
-		return 0, fmt.Errorf("response truncated before player count")
+		return a2sInfo{}, fmt.Errorf("response truncated before player count")
 	}
-	return int(data[off]), nil
+	info := a2sInfo{players: int(data[off])}
+	if off+2 < len(data) {
+		info.bots = int(data[off+2])
+	}
+	return info, nil
 }
 
 func indexByte(data []byte, start int, b byte) int {

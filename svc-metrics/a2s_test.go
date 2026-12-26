@@ -16,11 +16,11 @@ func TestParseA2SInfoSquad44(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n, err := parseA2SInfo(data)
+	info, err := parseA2SInfo(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n != 0 {
+	if n := info.players; n != 0 {
 		t.Errorf("players = %d, want 0", n)
 	}
 }
@@ -141,7 +141,42 @@ func TestA2SChallenge(t *testing.T) {
 	if !sample.ServerReady || sample.ActivePlayerCount != 0 {
 		t.Errorf("sample = %+v, want ready with 0 players", sample)
 	}
-	if n, err := parseA2SInfo(info); err != nil || n != 0 {
-		t.Errorf("parseA2SInfo = %d, %v; want 0 players", n, err)
+	if got, err := parseA2SInfo(info); err != nil || got.players != 0 {
+		t.Errorf("parseA2SInfo = %+v, %v; want 0 players", got, err)
+	}
+}
+
+// A2S_INFO reply captured from a Counter-Strike: Condition Zero server (HLDS app 90,
+// mod czero, build 10211) with 4 bots and no players: players 4, max 16, bots 4.
+const czeroA2SInfo = "ffffffff493062656e64657236392072756e330064655f64757374325f637a00637a65726f00436f6e646974696f6e205a65726f005000041004646c0101312e302e302e332f537464696f00b1876900d4836beecf4001005000000000000000"
+
+func TestParseA2SInfoBots(t *testing.T) {
+	t.Parallel()
+	data, err := hex.DecodeString(czeroA2SInfo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := parseA2SInfo(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.players != 4 || info.bots != 4 || info.humans() != 0 {
+		t.Errorf("info = %+v humans %d, want 4 players, 4 bots, 0 humans", info, info.humans())
+	}
+	if h := (a2sInfo{players: 5, bots: 3}).humans(); h != 2 {
+		t.Errorf("humans = %d, want 2", h)
+	}
+	if h := (a2sInfo{players: 1, bots: 3}).humans(); h != 0 {
+		t.Errorf("humans = %d, want 0 (never negative)", h)
+	}
+}
+
+func TestA2SExcludeBotsConfig(t *testing.T) {
+	st, err := newStrategy(&MetricsConfig{Strategy: "a2s", A2S: &A2SConfig{ExcludeBots: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.(*a2sStrategy).excludeBots {
+		t.Error("excludeBots = false, want true from a2s.exclude_bots")
 	}
 }

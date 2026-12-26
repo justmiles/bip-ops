@@ -48,9 +48,9 @@ elif [ "$MAXPLAYERS" -gt 32 ]; then
   MAXPLAYERS=32
 fi
 
-if [ -z "$MAP" ] || { [ ! -f "/game/$MOD/maps/$MAP.bsp" ] && [ ! -f "$CUSTOM/maps/$MAP.bsp" ]; }; then
+if ! hlds_map_exists "$MAP"; then
   FALLBACK=$(head -n1 "$CUSTOM/bipops_mapcycle.txt" 2>/dev/null | tr -d '\r ')
-  [ -f "/game/$MOD/maps/$FALLBACK.bsp" ] || [ -f "$CUSTOM/maps/$FALLBACK.bsp" ] ||
+  hlds_map_exists "$FALLBACK" ||
     FALLBACK=$(find "/game/$MOD/maps" -maxdepth 1 -name '*.bsp' -printf '%f\n' | sort | head -n1 | sed 's/\.bsp$//')
   echo "Map '$MAP' not found; starting on $FALLBACK"
   MAP="$FALLBACK"

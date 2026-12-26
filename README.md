@@ -51,6 +51,7 @@ Currently, BipOps supports the following games:
 - [**Core Keeper**](./gameservers/corekeeper/README.md)
 - [**Garry's Mod**](./gameservers/garrysmod/README.md)
 - [**Counter-Strike 1.6**](./gameservers/cs16/README.md)
+- [**Counter-Strike: Condition Zero**](./gameservers/czero/README.md)
 - [**Counter-Strike: Source**](./gameservers/css/README.md)
 - [**Day of Defeat**](./gameservers/dod/README.md)
 - [**Day of Defeat: Source**](./gameservers/dods/README.md)

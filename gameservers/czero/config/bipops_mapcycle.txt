@@ -1,0 +1,3 @@
+{{range (strings.Split "," (getenv "CZERO_MAPCYCLE" "de_dust2_cz,de_inferno_cz,de_aztec_cz,cs_office_cz,de_dust_cz,cs_italy_cz,de_cbble_cz,de_chateau_cz,de_piranesi_cz,de_prodigy_cz,cs_militia_cz,de_airstrip_cz,de_torn_cz,de_tides_cz,de_stadium_cz,de_fastline_cz,cs_havana_cz,cs_downed_cz")) -}}
+{{strings.TrimSpace .}}
+{{end -}}

@@ -166,7 +166,7 @@ Pick exactly one strategy sub-block:
 | Strategy | Sub-block | Keys | Use when |
 |----------|-----------|------|----------|
 | `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers) or `count_regex` (first capture group is the count, e.g. `(\d+) players online`), `port_env` + `port` fallback (default `25575`), `password_env` + `password` fallback, `password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame) | The game exposes RCON |
-| `a2s` | `a2s:` | `query_port_env` + `port` fallback (default `27015`), `host` (`loopback` default, or `container` for the container's own IPv4: Left 4 Dead ignores A2S from 127.0.0.1) | Steam/Source game with an A2S query port |
+| `a2s` | `a2s:` | `query_port_env` + `port` fallback (default `27015`), `host` (`loopback` default, or `container` for the container's own IPv4: Left 4 Dead ignores A2S from 127.0.0.1), `exclude_bots` (report players minus the reply.s bot count; Condition Zero lists its bots as players) | Steam/Source game with an A2S query port |
 | `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`), `count_pattern` (first capture group of the latest matching line is the count; overrides join/leave, e.g. `gameservers/cryofall`) | No RCON/A2S — tail the log for join/leave events or a periodic online count |
 | `http` | `http:` | `players_field` (required, numeric top-level JSON field), `port_env`, `port` (default `8080`), `path` (default `/`) | The game serves a local JSON status endpoint. A 200 with the field also marks the server ready |
 
@@ -402,6 +402,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `cvar_t` in `.data` points at the name and default strings), and TEXTREL code makes `objdump -dR` show which
   cvar a check reads. A2S_RULES on the game port lists the live `mp_` values without a remote console password.
   `sv_region` does not exist in engine build 10211 (no reply over the remote console).
+  Counter-Strike: Condition Zero (`gameservers/czero`) has `fallback_dir "cstrike"` in its liblist.gam: the install check
+  and the start-map lookup cover the fallback folder too (`hlds_fallback_dir`, `hlds_map_exists`). Its official bots
+  count as A2S players (bots field set), so its metrics block sets `a2s.exclude_bots`. `BotProfile.db` has only 21 expert
+  profiles: more expert bots never join and print "All bot profiles at this difficulty level are in use." every frame.
+  On a map without a `.nav` file the first bot builds one (no A2S replies meanwhile, ~1 min for de_inferno), then the game
+  library quits the server with a segfault (exit 139); `czero/start.sh` relaunches on that map.
 - **Source games with an install risk share `gameservers/_srcds`** (`srcds-install.sh <appid> <gamedir> [required files]`;
   see `gameservers/left4dead`). It retries a plain Linux install, then runs the "Invalid platform" workaround
   (one anonymous session: force windows + `app_update`, force linux + `app_update validate`), and checks
