@@ -96,7 +96,8 @@ with an error instead of starting a half install.
 - `hlds_run` is not used: it relaunches the server after a crash, and the platform must
   see the exit. `hlds_linux` runs directly with `-strictportbind`.
 - Passwords are only in `bipops.cfg`. The engine logs remote console commands with the
-  password (`Rcon: "rcon <challenge> <password> ..."`); `hlds-start.sh` masks it.
+  password (`Rcon: "rcon <challenge> <password> ..."`) and echoes a queried password cvar
+  (`"sv_password" is "..."`); `hlds-start.sh` masks both.
 - The 32-bit engine loads Steamworks from `~/.steam/sdk32/steamclient.so`; the copy in
   `/game` fails with "Unable to initialize Steam", so the script links SteamCMD's.
 - Player count: A2S on the game port. Ready: `Connection to Steam servers successful`.

@@ -1,0 +1,26 @@
+game: "Half-Life"
+usewine: false
+usex: false
+# Half-Life Dedicated Server, app 90 with "+app_set_config 90 mod valve"
+# (native 32-bit Linux, anonymous, ~1 GB). valve is the base game, and the
+# manifest records "mod" "valve" like any other mod, so the shared HLDS
+# installer and completeness check in gameservers/_hlds cover it unchanged.
+# steamid 0 makes update-game run install.sh.
+steamid: 0
+# Settings (bipops.cfg, bipops_mapcycle.txt, custom.cfg) and custom maps and
+# content. The engine searches valve_downloads after valve, also when valve is
+# the game being run. A deathmatch keeps nothing across a restart, so there
+# is no world to back up.
+backupdir: /game/valve_downloads
+configs:
+  "config/bipops.cfg": "/game/valve_downloads/bipops.cfg"
+  "config/bipops_mapcycle.txt": "/game/valve_downloads/bipops_mapcycle.txt"
+metrics:
+  # The game port answers A2S with the live player count (folder valve).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: HALFLIFE_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    log_pattern: 'Connection to Steam servers successful'

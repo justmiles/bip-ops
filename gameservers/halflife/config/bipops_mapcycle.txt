@@ -1,0 +1,3 @@
+{{range (strings.Split "," (getenv "HALFLIFE_MAPCYCLE" "crossfire,stalkyard,bounce,datacore,snark_pit,boot_camp,undertow,lambda_bunker,gasworks,frenzy,subtransit,rapidcore")) -}}
+{{strings.TrimSpace .}}
+{{end -}}

@@ -6,3 +6,6 @@
 s/((^|Rcon: ")rcon +([0-9]+ +)?)("[^"]*"|[^ "]+)/\1***/
 # A password cvar set over the remote console: ... sv_password newpw
 s/((rcon_password|sv_password) +"?)[^" ]+/\1***/g
+# A password cvar queried over the remote console echoes its value:
+#   "sv_password" is "pw"
+s/("(rcon_password|sv_password)" is ")[^"]*/\1***/g
