@@ -1,0 +1,24 @@
+game: "Day of Defeat"
+usewine: false
+usex: false
+# Half-Life Dedicated Server, app 90 with "+app_set_config 90 mod dod"
+# (native 32-bit Linux, anonymous, ~1.3 GB). steamid 0 makes update-game run
+# install.sh, which uses the shared HLDS installer in gameservers/_hlds.
+# Not Day of Defeat: Source, which is gameservers/dods.
+steamid: 0
+# Settings (bipops.cfg, bipops_mapcycle.txt, custom.cfg) and custom maps and
+# content. The engine searches dod_downloads after dod. A DoD match keeps
+# nothing across a restart, so there is no world to back up.
+backupdir: /game/dod_downloads
+configs:
+  "config/bipops.cfg": "/game/dod_downloads/bipops.cfg"
+  "config/bipops_mapcycle.txt": "/game/dod_downloads/bipops_mapcycle.txt"
+metrics:
+  # The game port answers A2S with the live player count (folder dod).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: DOD_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    log_pattern: 'Connection to Steam servers successful'

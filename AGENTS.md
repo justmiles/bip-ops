@@ -396,7 +396,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   bit field, not `mp_friendlyfire`. Half-Life itself
   (`gameservers/halflife`, mod `valve`) uses the same scripts unchanged, and `valve_downloads` is searched too.
   An empty server does reach the time limit, but holds intermission 120 s (no one to press a key) before the
-  next map: wait that long when testing a map rotation without players.
+  next map: wait that long when testing a map rotation without players. Day of Defeat (`gameservers/dod`) changes
+  map right at the time limit. Its stock maps each ship a `dod/<map>.cfg` that the game runs after `bipops.cfg`
+  (class masks and `mp_spawnbazookas` only); its game-library cvar defaults are readable from `dod.so` (the
+  `cvar_t` in `.data` points at the name and default strings), and TEXTREL code makes `objdump -dR` show which
+  cvar a check reads. A2S_RULES on the game port lists the live `mp_` values without a remote console password.
+  `sv_region` does not exist in engine build 10211 (no reply over the remote console).
 - **Source games with an install risk share `gameservers/_srcds`** (`srcds-install.sh <appid> <gamedir> [required files]`;
   see `gameservers/left4dead`). It retries a plain Linux install, then runs the "Invalid platform" workaround
   (one anonymous session: force windows + `app_update`, force linux + `app_update validate`), and checks
