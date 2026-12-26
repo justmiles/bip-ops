@@ -59,8 +59,10 @@ server advertises it to the Steam master server. GoldSrc RCON is UDP on the game
 | CS16_LAN             | 0                                    | 1 = LAN only, 0 = internet-reachable                                |
 | CS16_REGION          | 255                                  | Server browser region hint (255 = world)                            |
 | CS16_DOWNLOADURL     | ""                                   | `sv_downloadurl` base URL for fast custom-content downloads         |
-| HLDS_INSTALL_ATTEMPTS| 3                                    | Install attempts before the container fails                         |
+| HLDS_INSTALL_ATTEMPTS| 3                                    | Install attempts before the server refuses to start                      |
 | HLDS_BETA            | ""                                   | Steam beta branch of app 90 (e.g. `steam_legacy` for pre-2023 clients) |
+
+Switches (`CS16_FRIENDLYFIRE`, `CS16_ALLTALK`, `CS16_AUTOTEAMBALANCE`, `CS16_LAN`) accept `true`/`false` or `1`/`0`.
 
 Stock maps: as_oilrig, cs_747, cs_assault, cs_backalley, cs_estate, cs_havana, cs_italy,
 cs_militia, cs_office, cs_siege, de_airstrip, de_aztec, de_cbble, de_chateau, de_dust,

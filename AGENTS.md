@@ -371,6 +371,9 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   backupdir. `<mod>_addon` is not searched by the server. The `steamclient.so` in `/game` fails
   (`Unable to initialize Steam`): link SteamCMD's `linux32/steamclient.so` into `~/.steam/sdk32`. The engine
   prints every remote console packet with its password, even bad ones: mask with `mask-passwords.sed`.
+- **bipops-ui `bool` settings arrive as `true`/`false`.** Source and GoldSrc cfgs read `mp_friendlyfire true`
+  as 0, so a plain `{{getenv}}` silently keeps a switch off. Map it in the template:
+  `{{if eq (getenv "X" "0" | strings.ToLower) "true" "1"}}1{{else}}0{{end}}` (`gameservers/cs16`).
 - **Distro `.deb` servers need their library deps in the image.** `install.sh` runs as `bipops` (no apt),
   so unpack with `dpkg-deb -x` and add missing shared libraries to the late `RUN apt-get` layer in the
   Dockerfile (check with `ldd <binary> | grep "not found"`). Keep it late so the Wine layers stay cached.
