@@ -1,0 +1,24 @@
+game: "Half-Life: Opposing Force"
+usewine: false
+usex: false
+# Half-Life Dedicated Server, app 90 with "+app_set_config 90 mod gearbox"
+# (native 32-bit Linux, anonymous, ~1.2 GB). Opposing Force builds on the valve
+# files; the shared HLDS install check in gameservers/_hlds covers both folders.
+# steamid 0 makes update-game run install.sh.
+steamid: 0
+# Settings (bipops.cfg, bipops_mapcycle.txt, custom.cfg) and custom maps and
+# content. The engine searches gearbox_downloads after gearbox. A match keeps
+# nothing across a restart, so there is no world to back up.
+backupdir: /game/gearbox_downloads
+configs:
+  "config/bipops.cfg": "/game/gearbox_downloads/bipops.cfg"
+  "config/bipops_mapcycle.txt": "/game/gearbox_downloads/bipops_mapcycle.txt"
+metrics:
+  # The game port answers A2S with the live player count (folder gearbox).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: OPFOR_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    log_pattern: 'Connection to Steam servers successful'

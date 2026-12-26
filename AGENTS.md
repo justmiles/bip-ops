@@ -402,6 +402,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `cvar_t` in `.data` points at the name and default strings), and TEXTREL code makes `objdump -dR` show which
   cvar a check reads. A2S_RULES on the game port lists the live `mp_` values without a remote console password.
   `sv_region` does not exist in engine build 10211 (no reply over the remote console).
+  Half-Life: Opposing Force (`gameservers/opposingforce`, mod `gearbox`) picks Capture the Flag per map: the map world's
+  `defaultctf 1` key (op4ctf_*, op4cp_park) installs the CTF rules, `mp_ctfplay` does nothing, and a mixed rotation
+  works. The Steam browser game type ("Opposing Force"/"OpFor CTF") is set once at server start and goes stale after a
+  map change of the other mode. `sv_alltalk` is not registered by opfor.so (no reply). Every HLDS game's first map change
+  loads the FIRST map of the mapcycle, whatever the current map: a server started on that map plays it twice.
+  `opposingforce/start.sh` rewrites the rendered mapcycle to begin after the starting map (other HLDS games still repeat).
   Counter-Strike: Condition Zero (`gameservers/czero`) has `fallback_dir "cstrike"` in its liblist.gam: the install check
   and the start-map lookup cover the fallback folder too (`hlds_fallback_dir`, `hlds_map_exists`). Its official bots
   count as A2S players (bots field set), so its metrics block sets `a2s.exclude_bots`. `BotProfile.db` has only 21 expert

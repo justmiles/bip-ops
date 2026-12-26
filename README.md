@@ -57,6 +57,7 @@ Currently, BipOps supports the following games:
 - [**Day of Defeat: Source**](./gameservers/dods/README.md)
 - [**Half-Life 2: Deathmatch**](./gameservers/hl2dm/README.md)
 - [**Half-Life**](./gameservers/halflife/README.md)
+- [**Half-Life: Opposing Force**](./gameservers/opposingforce/README.md)
 - [**Half-Life Deathmatch: Source**](./gameservers/hldms/README.md)
 - [**Team Fortress Classic**](./gameservers/tfc/README.md)
 - [**Black Mesa**](./gameservers/blackmesa/README.md)

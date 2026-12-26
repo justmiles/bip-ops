@@ -1,0 +1,3 @@
+{{range (strings.Split "," (getenv "OPFOR_MAPCYCLE" "op4_bootcamp,op4_datacore,op4_gasworks,op4_kbase,op4_meanie,op4_outpost,op4_park,op4_repent,op4_rubble,op4_xendance,op4_demise,op4_disposal,op4_kndyone")) -}}
+{{strings.TrimSpace .}}
+{{end -}}
