@@ -45,6 +45,7 @@ fi
 # dropped to keep the log readable.
 : > "$LOG_FILE"
 tail -n +1 -F "$LOG_FILE" 2>/dev/null \
+  | /gameservers/_shared/mask-secrets STATIONEERS_PASSWORD STATIONEERS_ADMIN_PASSWORD \
   | grep --line-buffered -v -E 'Shader|subshaders|#pragma only_renderers|^\s*$' &
 TAIL_PID=$!
 trap 'kill "$TAIL_PID" 2>/dev/null || true' EXIT
@@ -61,10 +62,8 @@ trap stop_server TERM INT
 echo "Starting Stationeers Dedicated Server (save '${SAVE_NAME}', world ${WORLD})..."
 # "-file start" loads the latest save of SAVE_NAME, or creates a new world with
 # WORLD and DIFFICULTY when there is none, then saves it.
-set -x
-./rocketstation_DedicatedServer.x86_64 -batchmode -nographics -logFile "$LOG_FILE" \
+/gameservers/_shared/run-masked.sh STATIONEERS_PASSWORD STATIONEERS_ADMIN_PASSWORD -- ./rocketstation_DedicatedServer.x86_64 -batchmode -nographics -logFile "$LOG_FILE" \
   -file start "$SAVE_NAME" "$WORLD" "$DIFFICULTY" \
   -settings "${SETTINGS[@]}" &
 SERVER_PID=$!
-set +x
 wait "$SERVER_PID"

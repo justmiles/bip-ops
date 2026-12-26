@@ -69,5 +69,4 @@ else
 fi
 
 echo "Starting Soulmask Dedicated Server (level=$LEVEL)..."
-set -x
-./WSServer.sh "${SOULMASK_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh SOULMASK_PASSWORD SOULMASK_ADMIN_PASSWORD SOULMASK_RCON_PASSWORD -- ./WSServer.sh "${SOULMASK_OPTIONS[@]}"

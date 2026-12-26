@@ -40,5 +40,4 @@ fi
 # auto-selects the 32-bit srcds_linux binary and sets LD_LIBRARY_PATH for the
 # bundled Source runtime libraries.
 echo "Starting Fistful of Frags Dedicated Server..."
-set -x
-./srcds_run "${START_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh FOF_GSLT FOF_RCON_PASSWORD FOF_PASSWORD -- ./srcds_run "${START_OPTIONS[@]}"

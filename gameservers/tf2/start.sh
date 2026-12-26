@@ -47,5 +47,4 @@ else
 fi
 
 echo "Starting Team Fortress 2 Dedicated Server via ${LAUNCHER}..."
-set -x
-exec "${LAUNCHER}" "${START_OPTIONS[@]}"
+exec /gameservers/_shared/run-masked.sh TF2_GSLT TF2_RCON_PASSWORD TF2_PASSWORD -- "${LAUNCHER}" "${START_OPTIONS[@]}"

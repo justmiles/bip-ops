@@ -49,5 +49,4 @@ else
 fi
 
 echo "Starting Rust Dedicated Server..."
-set -x
-./RustDedicated "${RUST_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh RUST_RCON_PASSWORD -- ./RustDedicated "${RUST_OPTIONS[@]}"

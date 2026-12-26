@@ -46,5 +46,4 @@ if [[ -n "${DODS_GSLT:-}" ]]; then
 fi
 
 echo "Starting Day of Defeat: Source Dedicated Server..."
-set -x
-./srcds_run "${START_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh DODS_GSLT DODS_RCON_PASSWORD DODS_PASSWORD -- ./srcds_run "${START_OPTIONS[@]}"

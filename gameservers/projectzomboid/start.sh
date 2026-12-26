@@ -54,5 +54,4 @@ if [[ -z "${PZ_ADMIN_PASSWORD:-}" ]]; then
 fi
 
 echo "Starting Project Zomboid Dedicated Server..."
-set -x
-./start-server.sh "${PZ_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh PZ_ADMIN_PASSWORD -- ./start-server.sh "${PZ_OPTIONS[@]}"

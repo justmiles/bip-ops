@@ -53,5 +53,4 @@ if [[ -n "${INSURGENCYSANDSTORM_MUTATORS:-}" ]]; then
 fi
 
 echo "Starting Insurgency: Sandstorm Dedicated Server..."
-set -x
-./Insurgency/Binaries/Linux/InsurgencyServer-Linux-Shipping "${START_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh INSURGENCYSANDSTORM_GSLT INSURGENCYSANDSTORM_GAMESTATS_TOKEN -- ./Insurgency/Binaries/Linux/InsurgencyServer-Linux-Shipping "${START_OPTIONS[@]}"

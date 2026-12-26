@@ -80,6 +80,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
    - A bipops-ui `type = "bool"` setting arrives as the text `true`/`false`. Never pass it raw into a
      Source/GoldSrc cvar (the engine reads `true` as 0). Map it:
      `{{if eq (getenv "X" "0" | strings.ToLower) "true" "1"}}1{{else}}0{{end}}` (see `gameservers/css/config/server.cfg`)
+     The bipops-ui Docker build enforces this (`check-source-bools`) for every game pinned to a tag.
    - For comma-separated lists that need to expand into repeated keys, use `strings.Split` (see `gameservers/vein/config/Game.ini` for an example)
    - Templates are rendered by `configure-game.sh` using: `gomplate --file <template> --out <destination>`
 
@@ -229,8 +230,17 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   under `trap '' TERM`). Start them with TERM/INT *blocked* instead (perl `sigprocmask`, which
   survives exec), then save over RCON from the `start.sh` trap: `svc-metrics rcon <command>` sends
   one command using the game's `metrics.rcon` block. See `gameservers/frozenflame/start.sh`.
-- **Mask passwords the server echoes.** UE logs the full command line (`-RconPassword=...`), and
-  logs go to Loki. Pipe output through a `sed` that ignores TERM (see `gameservers/frozenflame`).
+- **Never `set -x` before a launch that carries a secret** (password, RCON password, Steam GSLT):
+  the trace goes to the server log and Loki. Launch through
+  `/gameservers/_shared/run-masked.sh VAR... -- <cmd> <args>` instead. It prints the launch line and
+  all server output with the value of each named env var replaced by `***`, so it also covers a server
+  that echoes its own command line (UE). It execs, so `run-masked.sh ... &` gives the server PID. For a
+  log that is tailed from a file, put `/gameservers/_shared/mask-secrets VAR...` in the tail pipeline
+  before `grep` (see `gameservers/stationeers`). Values under 3 characters and unexported script
+  defaults are not masked.
+- **Mask passwords the server echoes by pattern** when the value is not in an env var (Frozen Flame
+  logs its generated RCON password; cs16 masks rcon packets): pipe output through a `sed` that ignores
+  TERM (see `gameservers/frozenflame`, `gameservers/_hlds/mask-passwords.sed`).
 - **Some servers cannot save on stop at all.** Stationeers on Linux has no console (Windows-only
   console init), no RCON and ignores SIGTERM for saving; autosave also skips a paused (empty)
   world. Decompile `Assembly-CSharp.dll` with `nix-shell -p ilspycmd` to check save, quit and

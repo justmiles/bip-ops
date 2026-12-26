@@ -63,5 +63,4 @@ fi
 [[ -n "${VALHEIM_PORTALS:-}" ]]      && VALHEIM_OPTIONS+=(-modifier Portals "${VALHEIM_PORTALS}")
 
 echo "Starting Valheim Dedicated Server..."
-set -x
-./valheim_server.x86_64 "${VALHEIM_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh VALHEIM_PASSWORD -- ./valheim_server.x86_64 "${VALHEIM_OPTIONS[@]}"

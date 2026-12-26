@@ -44,5 +44,4 @@ if [[ -n "${HLDMS_TV_PORT:-}" ]]; then
 fi
 
 echo "Starting Half-Life Deathmatch: Source Dedicated Server..."
-set -x
-./srcds_run "${START_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh HLDMS_GSLT HLDMS_RCON_PASSWORD HLDMS_PASSWORD -- ./srcds_run "${START_OPTIONS[@]}"

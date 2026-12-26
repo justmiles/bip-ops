@@ -42,5 +42,4 @@ else
 fi
 
 echo "Starting Half-Life 2: Deathmatch Dedicated Server..."
-set -x
-exec ./srcds_run "${START_OPTIONS[@]}"
+exec /gameservers/_shared/run-masked.sh HL2DM_GSLT HL2DM_RCON_PASSWORD HL2DM_PASSWORD -- ./srcds_run "${START_OPTIONS[@]}"

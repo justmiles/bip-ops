@@ -45,5 +45,4 @@ if [[ -n ${GARRYSMOD_GSLT:-} ]]; then
 fi
 
 echo "Starting Garry's Mod Dedicated Server..."
-set -x
-exec ./srcds_run "${START_OPTIONS[@]}"
+exec /gameservers/_shared/run-masked.sh GARRYSMOD_GSLT GARRYSMOD_RCON_PASSWORD GARRYSMOD_PASSWORD GARRYSMOD_WORKSHOP_AUTH_KEY -- ./srcds_run "${START_OPTIONS[@]}"

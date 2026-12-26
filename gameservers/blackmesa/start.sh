@@ -37,5 +37,4 @@ if [[ -n ${BLACKMESA_GSLT:-} ]]; then
 fi
 
 echo "Starting Black Mesa Deathmatch Dedicated Server..."
-set -x
-./srcds_run "${START_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh BLACKMESA_GSLT BLACKMESA_RCON_PASSWORD BLACKMESA_PASSWORD -- ./srcds_run "${START_OPTIONS[@]}"

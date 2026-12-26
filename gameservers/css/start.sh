@@ -42,5 +42,4 @@ else
 fi
 
 echo "Starting Counter-Strike: Source Dedicated Server..."
-set -x
-exec ./srcds_run "${START_OPTIONS[@]}"
+exec /gameservers/_shared/run-masked.sh CSS_GSLT CSS_RCON_PASSWORD CSS_PASSWORD -- ./srcds_run "${START_OPTIONS[@]}"

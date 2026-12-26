@@ -58,5 +58,4 @@ else
 fi
 
 echo "Starting Operation: Harsh Doorstop Dedicated Server..."
-set -x
-./HarshDoorstop/Binaries/Linux/HarshDoorstopServer-Linux-Shipping "${HD_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh HARSHDOORSTOP_RCON_PASSWORD -- ./HarshDoorstop/Binaries/Linux/HarshDoorstopServer-Linux-Shipping "${HD_OPTIONS[@]}"

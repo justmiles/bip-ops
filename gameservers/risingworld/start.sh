@@ -66,8 +66,6 @@ trap stop_server TERM INT
 echo "Starting Rising World Dedicated Server (game port ${GAME_PORT}/udp, query port ${QUERY_PORT}/tcp)..."
 # steamclient.so is loaded from linux64; without it on the library path Steam init fails.
 export LD_LIBRARY_PATH="/game/linux64:/game${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-set -x
-./RisingWorldServer.x64 -batchmode -nographics "${ARGS[@]}" </dev/null &
+/gameservers/_shared/run-masked.sh RISINGWORLD_PASSWORD -- ./RisingWorldServer.x64 -batchmode -nographics "${ARGS[@]}" </dev/null &
 SERVER_PID=$!
-set +x
 wait "$SERVER_PID"

@@ -47,5 +47,4 @@ fi
 # resolve libv8.so), sets ENABLE_PATHMATCH, raises ulimits, and skips the
 # Steam sniper-runtime requirement for -dedicated servers.
 echo "Starting Counter-Strike 2 Dedicated Server..."
-set -x
-./game/cs2.sh "${START_OPTIONS[@]}"
+/gameservers/_shared/run-masked.sh CS2_GSLT CS2_RCON_PASSWORD CS2_PASSWORD -- ./game/cs2.sh "${START_OPTIONS[@]}"
