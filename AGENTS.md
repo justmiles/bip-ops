@@ -392,6 +392,8 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **Left 4 Dead servers default to lobby-only joins** (`sv_allow_lobby_connect_only 1`): direct `connect ip:port`
   is refused until the cfg sets 0. L4D has no `sv_setsteamaccount` (no GSLT), its mission files have CRLF line
   endings, and versus always runs on Normal difficulty. A2S still answers while the empty server hibernates.
+  A non-VPK file named `*.vpk` in `left4dead/addons` makes the server exit 0 after "Console initialized."
+  with no error; `start.sh` moves such files aside.
 - **bipops-ui `bool` settings arrive as `true`/`false`.** Source and GoldSrc cfgs read `mp_friendlyfire true`
   as 0, so a plain `{{getenv}}` silently keeps a switch off. Map it in the template:
   `{{if eq (getenv "X" "0" | strings.ToLower) "true" "1"}}1{{else}}0{{end}}` (`gameservers/cs16`).

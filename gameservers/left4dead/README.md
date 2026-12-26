@@ -100,6 +100,8 @@ remote console: `mp_gamemode versus; changelevel l4d_vs_hospital01_apartment`.
 There is no world to save: **a restart ends the campaign in progress**. The backup folder
 `/game/left4dead_bipops` holds `server.cfg` (rendered from the settings on every start),
 `custom.cfg` (your own commands, run last) and `addons/` (custom campaign `.vpk` files).
+A `.vpk` without the VPK file signature makes the server exit silently right after
+"Console initialized.", so `start.sh` moves such files to `addons-rejected/` with a warning.
 `start.sh` links them into `left4dead/cfg` and `left4dead/addons`.
 
 ## Metrics

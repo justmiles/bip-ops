@@ -40,6 +40,18 @@ if [ -d /game/left4dead/addons ] && [ ! -L /game/left4dead/addons ]; then
 fi
 ln -sfn "$DATA/addons" /game/left4dead/addons
 
+# A .vpk without the VPK signature makes the server exit 0 right after
+# "Console initialized." with no error. Move such files aside so a broken
+# upload cannot keep the server down.
+for f in "$DATA"/addons/*.vpk; do
+  [ -f "$f" ] || continue
+  if [ "$(od -An -tx1 -N4 "$f" | tr -d ' \n')" != "3412aa55" ]; then
+    mkdir -p "$DATA/addons-rejected"
+    mv -f "$f" "$DATA/addons-rejected/"
+    echo "WARNING: $(basename "$f") is not a valid VPK; moved to left4dead_bipops/addons-rejected"
+  fi
+done
+
 MODE=$(echo "${L4D_GAMEMODE:-coop}" | tr '[:upper:]' '[:lower:]')
 case "$MODE" in
   coop|versus|survival) ;;
