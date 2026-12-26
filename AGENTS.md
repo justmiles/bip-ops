@@ -411,6 +411,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **Squad's join password is runtime-only.** `AdminSetServerPassword` works only after the online
   session exists and is cleared on every layer change, so `gameservers/squad/start.sh` re-applies it
   whenever `ShowServerInfo` says `"Password_b":false`.
+- **Steam's A2S challenge** (Space Engineers): A2S_INFO first gets `S2C_CHALLENGE` (0x41 + 4 bytes)
+  and only answers a repeat that carries the challenge. Before 0.44.0 svc-metrics did not resend, so
+  such games never got a player count or `server_ready`. Fixed in `svc-metrics/a2s.go`.
+- **.NET Framework servers may run on Wine's Mono** (Space Engineers 01.211, in-game and mod scripts
+  included). Try it before installing `dotnet48`. Space Engineers still needs `winetricks vcrun2019`
+  (it checks the VC++ registry key and exits); winetricks installers need a display, so
+  `gameservers/spaceengineers/start.sh` runs a private Xvfb only for that one-time step.
+- **Wine games whose world settings live in the save** (Space Engineers `Sandbox_config.sbc`): the
+  server config applies only to new worlds. Patch the managed keys into the save at every start.
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.

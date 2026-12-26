@@ -39,14 +39,18 @@ func (s *a2sStrategy) Collect() (Sample, error) {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 
-	if _, err := conn.Write(a2sQuery); err != nil {
-		return Sample{}, fmt.Errorf("a2s send: %w", err)
-	}
-
 	buf := make([]byte, 1400)
-	n, err := conn.Read(buf)
+	n, err := a2sExchange(conn, a2sQuery, buf)
 	if err != nil {
-		return Sample{}, fmt.Errorf("a2s recv: %w", err)
+		return Sample{}, err
+	}
+	// Servers that follow Valve's 2020 A2S change (Space Engineers) first answer
+	// with S2C_CHALLENGE (0x41 + 4 bytes); repeat the query with the challenge.
+	if n >= 9 && buf[4] == 0x41 {
+		q := append(append([]byte{}, a2sQuery...), buf[5:9]...)
+		if n, err = a2sExchange(conn, q, buf); err != nil {
+			return Sample{}, err
+		}
 	}
 
 	count, err := parseA2SInfo(buf[:n])
@@ -61,6 +65,18 @@ func (s *a2sStrategy) Collect() (Sample, error) {
 	}, nil
 }
 
+// a2sExchange sends one A2S packet and reads one reply into buf.
+func a2sExchange(conn net.Conn, query, buf []byte) (int, error) {
+	if _, err := conn.Write(query); err != nil {
+		return 0, fmt.Errorf("a2s send: %w", err)
+	}
+	n, err := conn.Read(buf)
+	if err != nil {
+		return 0, fmt.Errorf("a2s recv: %w", err)
+	}
+	return n, nil
+}
+
 // parseA2SInfo extracts the player count from an A2S_INFO (0x49) response.
 // Response layout (after 4-byte FF prefix):
 //
@@ -72,7 +88,7 @@ func parseA2SInfo(data []byte) (int, error) {
 	// Skip 4-byte prefix (0xFF x4) + 1 byte type + 1 byte protocol
 	off := 6
 	if data[4] != 0x49 {
-		// May be a challenge (0x41) if the server requires one; not handled here.
+		// A challenge (0x41) is answered in Collect before parsing.
 		return 0, fmt.Errorf("unexpected response type 0x%02x (expected 0x49)", data[4])
 	}
 	// Skip 4 null-terminated strings: name, map, folder, game

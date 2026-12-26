@@ -94,3 +94,54 @@ func TestA2SContainerHostQueries(t *testing.T) {
 		t.Errorf("sample = %+v, want ready with 0 players", sample)
 	}
 }
+
+// A2S replies captured from a Space Engineers dedicated server (app 298740,
+// build 1211019): first S2C_CHALLENGE, then A2S_INFO with 0 of 8 players.
+const (
+	spaceEngineersA2SChallenge = "ffffffff41fa761965"
+	spaceEngineersA2SInfo      = "ffffffff49114269704f707320537061636520456e67696e6565727320536572766572005365636f6e6420576f726c6400537061636520456e67696e6565727300537061636520456e67696e65657273000000000800647700013132313130313900b1886900f821ceebcf400167726f75704964302076657273696f6e3132313130313920646174616861736864757667333231367a5a57492f6f78635544464f48496c734e45413d206d6f6473302067616d656d6f646543207669657733303030206d6f6473546f74616c53697a65300072bc030000000000"
+)
+
+// A server that answers with a challenge gets the query again with the
+// challenge appended, and only then sends A2S_INFO.
+func TestA2SChallenge(t *testing.T) {
+	conn, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	challenge, _ := hex.DecodeString(spaceEngineersA2SChallenge)
+	info, _ := hex.DecodeString(spaceEngineersA2SInfo)
+	want := append(append([]byte{}, a2sQuery...), challenge[5:9]...)
+	errc := make(chan string, 1)
+	go func() {
+		buf := make([]byte, 1400)
+		n, from, err := conn.ReadFrom(buf)
+		if err != nil || string(buf[:n]) != string(a2sQuery) {
+			errc <- "first packet is not a plain A2S_INFO query"
+			return
+		}
+		_, _ = conn.WriteTo(challenge, from)
+		n, from, err = conn.ReadFrom(buf)
+		if err != nil || string(buf[:n]) != string(want) {
+			errc <- "second packet does not carry the challenge"
+			return
+		}
+		_, _ = conn.WriteTo(info, from)
+		errc <- ""
+	}()
+	s := &a2sStrategy{port: conn.LocalAddr().(*net.UDPAddr).Port}
+	sample, err := s.Collect()
+	if msg := <-errc; msg != "" {
+		t.Fatal(msg)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sample.ServerReady || sample.ActivePlayerCount != 0 {
+		t.Errorf("sample = %+v, want ready with 0 players", sample)
+	}
+	if n, err := parseA2SInfo(info); err != nil || n != 0 {
+		t.Errorf("parseA2SInfo = %d, %v; want 0 players", n, err)
+	}
+}

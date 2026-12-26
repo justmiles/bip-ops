@@ -1,0 +1,26 @@
+game: Space Engineers
+usewine: true
+usex: false  # the server runs headless; start.sh uses a private Xvfb only for the one-time VC++ install
+# Space Engineers Dedicated Server (Windows only, .NET Framework, anonymous SteamCMD
+# with the platform forced to windows, ~8.3 GB). Runs on distro Wine with its Mono.
+steamid: 298740
+# -path data folder: SpaceEngineers-Dedicated.cfg, Saves/<world>/ (the world and
+# its Backup/ folder). Workshop mod downloads (content/), caches and the server
+# logs are kept out of the backup.
+backupdir: /game/se-data
+backupexcludes:
+  - content/
+  - cache/
+  - temp/
+  - WorkshopBrowser/
+  - SpaceEngineersDedicated_*.log
+configs: {}
+metrics:
+  strategy: a2s
+  interval: 30s
+  a2s:
+    # A2S answers on the game port itself (no separate query port).
+    query_port_env: SE_PORT
+    port: 27016  # same fallback as start.sh
+  ready:
+    log_pattern: 'Game ready\.\.\.'
