@@ -347,6 +347,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   (`shutdown now`) so a stop is not mistaken for a match end. See `gameservers/warzone2100/start.sh`.
   To test a finished match without a human, join from a second copy of the game inside the container
   (`warzone2100 --autogame --headless --join=127.0.0.1:2100`): it readies up so the match starts.
+  That `--autogame` player is then kicked at match start ("Your data doesn't match the host's!",
+  index 26 = DATA_SCRIPT: it loads an AI script for its own seat), so the match continues AI-only.
+  Clients that stay in the match: `--autogame --headless --spectate=127.0.0.1:2100` (own `--configdir`
+  each; they ready up and keep receiving the game stream). Only the last joining `--autogame` player
+  stays ready, since every join resets ready states. The image has no `ss`: measure traffic from
+  `lo` in `/proc/net/dev` (JUST-373: ~37 kbps total for 2 spectators, 10 slots, 9 Hard AI).
 - **Distro `.deb` servers need their library deps in the image.** `install.sh` runs as `bipops` (no apt),
   so unpack with `dpkg-deb -x` and add missing shared libraries to the late `RUN apt-get` layer in the
   Dockerfile (check with `ldd <binary> | grep "not found"`). Keep it late so the Wine layers stay cached.
