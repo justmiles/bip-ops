@@ -362,6 +362,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `gameservers/arksurvivalevolved/start.sh` reads the cgroup memory limit and falls back to the default map.
 - **An issue saying "32-bit" can be wrong.** Check the ELF class: `od -An -tx1 -N5 <binary>` ends in
   `01` for 32-bit and `02` for 64-bit (ARK 376030 is 64-bit).
+- **`update-game` ignores an `install.sh` exit status** (its output pipes into s6-log without
+  pipefail), so a `steamid: 0` game whose install fails still launches. Repeat the completeness
+  check in `start.sh` and exit with an error (`gameservers/_hlds/hlds-start.sh`).
+- **HLDS (GoldSrc, app 90) games share `gameservers/_hlds`** (`hlds-install.sh <mod>`,
+  `hlds-start.sh <mod> <port> <map> <maxplayers>`); see `gameservers/cs16`. The engine also searches
+  `<mod>_downloads`, so settings (`+servercfgfile bipops.cfg`) and custom maps live there as one
+  backupdir. `<mod>_addon` is not searched by the server. The `steamclient.so` in `/game` fails
+  (`Unable to initialize Steam`): link SteamCMD's `linux32/steamclient.so` into `~/.steam/sdk32`. The engine
+  prints every remote console packet with its password, even bad ones: mask with `mask-passwords.sed`.
 - **Distro `.deb` servers need their library deps in the image.** `install.sh` runs as `bipops` (no apt),
   so unpack with `dpkg-deb -x` and add missing shared libraries to the late `RUN apt-get` layer in the
   Dockerfile (check with `ldd <binary> | grep "not found"`). Keep it late so the Wine layers stay cached.

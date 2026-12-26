@@ -1,0 +1,22 @@
+# shellcheck shell=bash
+# Shared HLDS helpers, sourced by hlds-install.sh and hlds-start.sh. Needs $MOD.
+HLDS_APP=90
+HLDS_MANIFEST=/game/steamapps/appmanifest_${HLDS_APP}.acf
+
+# Prints the first problem with the install, or nothing when it is complete:
+# engine, valve and mod folders, the mod's game library, its maps, and an app
+# manifest with SharedDepots (partial app 90 downloads lack it) for this mod.
+hlds_install_problem() {
+  local f lib maps
+  for f in hlds_linux engine_i486.so filesystem_stdio.so valve/liblist.gam "$MOD/liblist.gam"; do
+    [ -s "/game/$f" ] || { echo "missing /game/$f"; return; }
+  done
+  lib=$(sed -n -E 's/^gamedll_linux[[:space:]]+"([^"]+)".*/\1/p' "/game/$MOD/liblist.gam" | head -n1)
+  [ -n "$lib" ] || { echo "no gamedll_linux in /game/$MOD/liblist.gam"; return; }
+  [ -s "/game/$MOD/$lib" ] || { echo "missing game library /game/$MOD/$lib"; return; }
+  maps=$(find "/game/$MOD/maps" -maxdepth 1 -name '*.bsp' 2>/dev/null | wc -l)
+  [ "$maps" -gt 0 ] || { echo "no maps in /game/$MOD/maps"; return; }
+  [ -f "$HLDS_MANIFEST" ] || { echo "missing $HLDS_MANIFEST"; return; }
+  grep -q '"SharedDepots"' "$HLDS_MANIFEST" || { echo "$HLDS_MANIFEST has no SharedDepots (partial download)"; return; }
+  grep -Eq "\"mod\"[[:space:]]+\"$MOD\"" "$HLDS_MANIFEST" || { echo "$HLDS_MANIFEST is not configured for mod $MOD"; return; }
+}

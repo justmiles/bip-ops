@@ -1,0 +1,25 @@
+game: "Counter-Strike 1.6"
+usewine: false
+usex: false
+# Half-Life Dedicated Server, app 90 with "+app_set_config 90 mod cstrike"
+# (native 32-bit Linux, anonymous, ~1 GB). steamid 0 makes update-game run
+# install.sh, which uses the shared HLDS installer in gameservers/_hlds: app 90
+# needs the mod config and an install completeness check that update-game lacks.
+steamid: 0
+# Settings (bipops.cfg, bipops_mapcycle.txt, custom.cfg) and custom maps and
+# content. The engine searches cstrike_downloads after cstrike. Nothing else
+# in the match survives a restart, so there is no world to back up.
+backupdir: /game/cstrike_downloads
+configs:
+  "config/bipops.cfg": "/game/cstrike_downloads/bipops.cfg"
+  "config/bipops_mapcycle.txt": "/game/cstrike_downloads/bipops_mapcycle.txt"
+metrics:
+  # The game port answers A2S with the live player count (tested on build
+  # 10211: "Players: 0/16", folder cstrike, GameID 10).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: CS16_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    log_pattern: 'Connection to Steam servers successful'

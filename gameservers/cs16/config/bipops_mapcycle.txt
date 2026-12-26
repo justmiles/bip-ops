@@ -1,0 +1,3 @@
+{{range (strings.Split "," (getenv "CS16_MAPCYCLE" "de_dust2,de_inferno,de_nuke,de_train,cs_office,de_aztec,cs_italy,de_cbble,de_dust,cs_assault,de_prodigy,de_chateau,cs_militia,de_piranesi")) -}}
+{{strings.TrimSpace .}}
+{{end -}}
