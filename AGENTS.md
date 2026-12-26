@@ -384,6 +384,14 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   backupdir. `<mod>_addon` is not searched by the server. The `steamclient.so` in `/game` fails
   (`Unable to initialize Steam`): link SteamCMD's `linux32/steamclient.so` into `~/.steam/sdk32`. The engine
   prints every remote console packet with its password, even bad ones: mask with `mask-passwords.sed`.
+- **Source games with an install risk share `gameservers/_srcds`** (`srcds-install.sh <appid> <gamedir> [required files]`;
+  see `gameservers/left4dead`). It retries a plain Linux install, then runs the "Invalid platform" workaround
+  (one anonymous session: force windows + `app_update`, force linux + `app_update validate`), and checks
+  every attempt; `start.sh` sources `srcds-lib.sh` and repeats `srcds_install_problem`. On 2026-12-26 both
+  Left 4 Dead (222840) and Left 4 Dead 2 (222860) installed plain; the workaround also gave a full L4D2.
+- **Left 4 Dead servers default to lobby-only joins** (`sv_allow_lobby_connect_only 1`): direct `connect ip:port`
+  is refused until the cfg sets 0. L4D has no `sv_setsteamaccount` (no GSLT), its mission files have CRLF line
+  endings, and versus always runs on Normal difficulty. A2S still answers while the empty server hibernates.
 - **bipops-ui `bool` settings arrive as `true`/`false`.** Source and GoldSrc cfgs read `mp_friendlyfire true`
   as 0, so a plain `{{getenv}}` silently keeps a switch off. Map it in the template:
   `{{if eq (getenv "X" "0" | strings.ToLower) "true" "1"}}1{{else}}0{{end}}` (`gameservers/cs16`).

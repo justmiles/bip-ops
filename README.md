@@ -57,6 +57,7 @@ Currently, BipOps supports the following games:
 - [**Half-Life Deathmatch: Source**](./gameservers/hldms/README.md)
 - [**Black Mesa**](./gameservers/blackmesa/README.md)
 - [**Fistful of Frags**](./gameservers/fof/README.md)
+- [**Left 4 Dead**](./gameservers/left4dead/README.md)
 - [**SCUM**](./gameservers/scum/README.md)
 - [**7 Days to Die**](./gameservers/7daystodie/README.md)
 - [**Stationeers**](./gameservers/stationeers/README.md)

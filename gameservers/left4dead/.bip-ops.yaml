@@ -1,0 +1,23 @@
+game: "Left 4 Dead"
+usewine: false
+usex: false
+# Left 4 Dead Dedicated Server, Steam app 222840 (native 32-bit Linux,
+# anonymous, ~8.5 GB). steamid 0 makes update-game run install.sh, which uses
+# the shared Source installer in gameservers/_srcds: it checks the install is
+# complete and falls back to the windows-then-linux platform workaround.
+steamid: 0
+# Settings (server.cfg, custom.cfg) and custom campaigns (addons/). start.sh
+# symlinks them into left4dead/. There is no world: a campaign in progress
+# ends on restart.
+backupdir: /game/left4dead_bipops
+configs:
+  "config/server.cfg": "/game/left4dead_bipops/server.cfg"
+metrics:
+  # The game port answers A2S with the live player count, also while the empty
+  # server hibernates (tested on build 26742533: "Players: 0/4", folder
+  # left4dead, AppID 500).
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: L4D_PORT
+    port: 27015  # same fallback as start.sh
