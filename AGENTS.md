@@ -77,6 +77,9 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
    - Use `{{getenv "GAMESERVER_VAR" "default"}}` for all configurable values
    - Environment variable names follow the pattern `<GAMESERVER>_<SETTING>` (e.g., `PALWORLD_MAX_PLAYERS`, `ASKA_PASSWORD`)
    - For string values that need quoting in the output, use `{{printf "\"%s\"" (getenv "VAR" "default")}}`
+   - A bipops-ui `type = "bool"` setting arrives as the text `true`/`false`. Never pass it raw into a
+     Source/GoldSrc cvar (the engine reads `true` as 0). Map it:
+     `{{if eq (getenv "X" "0" | strings.ToLower) "true" "1"}}1{{else}}0{{end}}` (see `gameservers/css/config/server.cfg`)
    - For comma-separated lists that need to expand into repeated keys, use `strings.Split` (see `gameservers/vein/config/Game.ini` for an example)
    - Templates are rendered by `configure-game.sh` using: `gomplate --file <template> --out <destination>`
 
