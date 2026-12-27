@@ -88,8 +88,8 @@ with team and flag statistics, a deathmatch map does not).
 
 The `of*` maps in `gearbox/maps` are the single-player campaign and are not offered.
 
-The game's first map change always loads the first map of the rotation file. `start.sh`
-therefore rewrites `bipops_mapcycle.txt` to begin after the starting map, so the starting
+The game's first map change always loads the first map of the rotation file. The shared
+launcher (`../_hlds/hlds-start.sh`, all HLDS games) therefore rewrites `bipops_mapcycle.txt` to begin after the starting map, so the starting
 map is not played twice. The Steam server browser shows the game type of the map the
 server started on ("Opposing Force" or "OpFor CTF") until the next restart; the rules
 themselves change with every map.

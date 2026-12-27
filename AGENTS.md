@@ -407,7 +407,8 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   works. The Steam browser game type ("Opposing Force"/"OpFor CTF") is set once at server start and goes stale after a
   map change of the other mode. `sv_alltalk` is not registered by opfor.so (no reply). Every HLDS game's first map change
   loads the FIRST map of the mapcycle, whatever the current map: a server started on that map plays it twice.
-  `opposingforce/start.sh` rewrites the rendered mapcycle to begin after the starting map (other HLDS games still repeat).
+  `_hlds/hlds-start.sh` (`hlds_rotate_mapcycle`, since 0.49.1) rewrites the rendered mapcycle of every HLDS game to
+  begin after the starting map (after the fallback when the map is unknown).
   Counter-Strike: Condition Zero (`gameservers/czero`) has `fallback_dir "cstrike"` in its liblist.gam: the install check
   and the start-map lookup cover the fallback folder too (`hlds_fallback_dir`, `hlds_map_exists`). Its official bots
   count as A2S players (bots field set), so its metrics block sets `a2s.exclude_bots`. `BotProfile.db` has only 21 expert

@@ -110,6 +110,9 @@ There is no world: a restart ends the current match.
 
 ## Notes
 
+- The first map change of an HLDS server always loads the first map of the rotation file,
+  so the shared launcher rewrites `bipops_mapcycle.txt` to begin after the starting map
+  (the starting map is not played twice).
 - `hlds_run` is not used: it relaunches the server after a crash, and the platform must
   see the exit. `hlds_linux` runs directly with `-strictportbind`.
 - Passwords are only in `bipops.cfg`. `hlds-start.sh` masks them in remote console lines,

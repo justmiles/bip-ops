@@ -56,6 +56,8 @@ if ! hlds_map_exists "$MAP"; then
   MAP="$FALLBACK"
 fi
 
+hlds_rotate_mapcycle "$CUSTOM/bipops_mapcycle.txt" "$MAP"
+
 export LD_LIBRARY_PATH="/game:${LD_LIBRARY_PATH}"
 
 echo "Starting HLDS ($MOD): port=$PORT map=$MAP maxplayers=$MAXPLAYERS"

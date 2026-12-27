@@ -42,3 +42,21 @@ hlds_map_exists() {
   fb=$(hlds_fallback_dir)
   [ -n "$fb" ] && [ -f "/game/$fb/maps/$m.bsp" ]
 }
+
+# Every HLDS game's first map change loads the FIRST map of the mapcycle, whatever
+# the current map, so a server started on that map would play it twice. Rewrites
+# mapcycle file $1 to begin after start map $2 (no change when $2 is not in it or
+# is already last). configure-game renders the file again on every start.
+hlds_rotate_mapcycle() {
+  local cycle="$1" map="$2" i
+  local -a maps
+  [ -f "$cycle" ] && [ -n "$map" ] || return 0
+  mapfile -t maps < <(tr -d '\r' <"$cycle" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g; /^$/d')
+  [ "${#maps[@]}" -gt 1 ] || return 0
+  for i in "${!maps[@]}"; do
+    if [ "${maps[$i]}" == "$map" ]; then
+      printf '%s\n' "${maps[@]:$((i + 1))}" "${maps[@]:0:$((i + 1))}" | sed '/^$/d' >"$cycle"
+      return 0
+    fi
+  done
+}
