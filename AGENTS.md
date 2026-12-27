@@ -486,7 +486,8 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   port and the Steam query socket carries the game. A non-default query port only works for listed servers ("Join via
   IP" then fails), so it is always listed. Command-line settings are written into `server.ini`, and the server ignores a
   `server.ini` that starts with a blank line. A missing `Seed`/`Scenario` key makes seed `0` / a Creative galaxy.
-  `--admin a,b` adds only `a` (repeat the flag). Console lines written back to back get merged. `/run <lua>` on the console
+  `--admin a,b` adds only `a` (repeat the flag). Console lines written back to back get merged, and one line of ~230+
+  characters closes the console until restart (`input closed.`, serverlog only), so players come from A2S. `/run <lua>` on the console
   reads live settings (`Server().maxPlayers`, `GameSettings().permaDestruction`), `Galaxy():loadSector(x, y)` loads load.
 
 ## Releasing

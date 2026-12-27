@@ -142,32 +142,18 @@ if [ -n "$ADMINS" ]; then
 fi
 
 # The server reads console commands from stdin. Feed it from a FIFO so it never
-# sees EOF and this script can poll the player list. Commands written too close
-# together are merged by the server, so the poller is the only writer.
+# sees EOF and admins can send commands (docker exec ... > /tmp/avorion-console).
+# The server merges lines written back to back, and a line of about 230
+# characters or more makes it stop reading its console for good ("input
+# closed." in serverlog): keep commands short. The player count comes from A2S.
 CONSOLE=/tmp/avorion-console
 rm -f "$CONSOLE"
 mkfifo "$CONSOLE"
 exec 3<>"$CONSOLE"
 
-# Player count: "/players" prints "online players (N):" followed by the names.
-# The output filter prints that line only when the count changes (and every 10
-# minutes), so the log is not flooded. 0 disables polling.
-POLL_SECONDS="${AVORION_PLAYER_POLL_SECONDS:-30}"
-POLL_PID=""
-if [ "$POLL_SECONDS" -gt 0 ] 2>/dev/null; then
-  (
-    trap 'exit 0' TERM INT
-    while sleep "$POLL_SECONDS"; do
-      printf '/players\n' >&3
-    done
-  ) &
-  POLL_PID=$!
-fi
-
 SERVER_PID=""
 stop_server() {
   echo "Saving galaxy and stopping Avorion server..."
-  [ -n "$POLL_PID" ] && kill "$POLL_PID" 2>/dev/null || true
   # SIGTERM makes the server save everything and shut down ("Server shutdown
   # successful."). s6 sends it to every process anyway; send it once more in
   # case only this script was signalled.
@@ -180,8 +166,6 @@ stop_server() {
 }
 trap stop_server TERM INT
 
-# Baseline so a relaunch never keeps a stale count.
-echo "online players (0):"
 echo "Starting Avorion Dedicated Server..."
 echo "+ AvorionServer ${ARGS[*]}"
 # The server loads data/scripts relative to its working directory and the
@@ -189,16 +173,6 @@ echo "+ AvorionServer ${ARGS[*]}"
 cd /game
 export LD_LIBRARY_PATH=/game/linux64
 # The output filter ignores TERM so the save messages still reach the log.
-/game/bin/AvorionServer "${ARGS[@]}" <&3 \
-  > >(trap "" TERM INT HUP; exec awk -W interactive '
-    BEGIN { last = 0; polls = 0 }
-    /^online players \([0-9]+\):$/ {
-      n = $3; gsub(/[^0-9]/, "", n)
-      if (n != last || polls % 20 == 0) { print; fflush() }
-      last = n; polls++
-      next
-    }
-    { print; fflush() }
-  ') 2>&1 &
+/game/bin/AvorionServer "${ARGS[@]}" <&3 > >(trap "" TERM INT HUP; exec cat) 2>&1 &
 SERVER_PID=$!
 wait "$SERVER_PID"

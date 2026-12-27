@@ -58,7 +58,6 @@ never put on the command line.
 | `AVORION_PVP_DAMAGE`         | `true`                   | every start | Players can damage each other |
 | `AVORION_SAME_START_SECTOR`  | `true`                   | every start | All new players start in the same sector |
 | `AVORION_SAVE_INTERVAL`      | `300`                    | every start | Autosave interval in seconds (60-3600) |
-| `AVORION_PLAYER_POLL_SECONDS`| `30`                     | every start | How often `start.sh` asks the console for `/players`; 0 turns the player count off |
 
 Always set by `start.sh`: listed, Steam networking on (`useSteam`, the server calls the TCP
 fallback "deprecated and potentially UNSAFE"), `workerThreads` = the container's CPU limit (the
@@ -85,13 +84,17 @@ leaves room for a grown galaxy. The output filter ignores TERM so the shutdown l
 
 ## Console and player count
 
-`start.sh` feeds the server's console from a FIFO (`/tmp/avorion-console`) and sends `/players`
-every 30 s. The server replies `online players (N):`; the output filter prints that line only
-when the count changes (and every 10 minutes), and `start.sh` prints a 0 baseline at each launch.
-svc-metrics reads it with a `count_pattern`. Two commands written to the console in quick
-succession are merged into one garbled command by the server, so the poller is the only writer.
-For tests, `docker exec -u bipops <ctr> sh -c 'echo "/run print(\"x\", Server().maxPlayers)" > /tmp/avorion-console'`
-runs Lua on the server (`GameSettings()`, `Server()`, `Galaxy():loadSector(x, y)`).
+The player count comes from A2S on the Steam query port (svc-metrics `strategy: a2s`). The server
+is always listed, and a listed server answers A2S with its name, the seed as the map, players/max
+and the game port; an unlisted one does not answer at all.
+
+`start.sh` feeds the server's console from a FIFO (`/tmp/avorion-console`) so admins and tests can
+send commands: `docker exec -u bipops <ctr> sh -c 'echo /status > /tmp/avorion-console'`.
+`/run <lua>` runs Lua on the server (`Server().maxPlayers`, `GameSettings().permaDestruction`,
+`Galaxy():loadSector(x, y)`). Two lines written back to back are merged into one garbled command,
+and a line of about 230 characters or more makes the server stop reading its console until the
+next start (it writes `input closed.` to the galaxy's serverlog only). 100 and 180 characters
+worked. That is why the player count is not polled over the console.
 
 ## Resources
 
