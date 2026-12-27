@@ -39,7 +39,7 @@ func loadAPIConfig(game, backupDir, yamlPath string) *apiConfig {
 		YAMLPath:     yamlPath,
 		Token:        os.Getenv("BIPOPS_API_TOKEN"),
 		RestoreCmd:   []string{"/usr/bin/bip-restore"},
-		BackupCmd:    []string{"s6-setuidgid", "bipops", "/usr/bin/rsnapshot", "-c", "/etc/rsnapshot.conf", "latest"},
+		BackupCmd:    []string{"s6-setuidgid", "bipops", "/usr/bin/bip-backup"},
 		StartedFlag:  startedFlag(),
 	}
 }

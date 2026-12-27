@@ -127,7 +127,9 @@ COPY gameservers /gameservers
 COPY bip-ops.sh /usr/bin/bip-ops
 COPY scripts/bip-restore.sh /usr/bin/bip-restore
 COPY scripts/bip-stop-game.sh /usr/bin/bip-stop-game
-RUN chmod +x /usr/bin/bip-restore /usr/bin/bip-stop-game
+COPY scripts/bip-backup.sh /usr/bin/bip-backup
+COPY scripts/bip-init.sh /usr/bin/bip-init
+RUN chmod +x /usr/bin/bip-restore /usr/bin/bip-stop-game /usr/bin/bip-backup /usr/bin/bip-init
 
 # Copy svc-metrics binary from builder stage
 COPY --from=svc-metrics-builder /svc-metrics /usr/bin/svc-metrics
@@ -135,9 +137,12 @@ COPY --from=winecon-builder /winecon.exe /usr/lib/bipops/winecon.exe
 COPY --from=noterm-builder /noterm.so /usr/lib/bipops/noterm.so
 
 # S6 settings
+# S6_CMD_RECEIVE_SIGNALS: docker stop's TERM goes to bip-ops, which saves the
+# game before the stop backup (s6 alone would back up first, then TERM the game).
 ENV S6_VERBOSITY=1 \
     S6_CMD_WAIT_FOR_SERVICES_MAXTIME=0 \
-    S6_BEHAVIOUR_IF_STAGE2_FAILS=2
+    S6_BEHAVIOUR_IF_STAGE2_FAILS=2 \
+    S6_CMD_RECEIVE_SIGNALS=1
 
 # Wine settings
 ENV WINEARCH=win64 \
@@ -153,6 +158,6 @@ ENV BIPOPS_GAMESERVER=NONE \
 # Expose Xpra web server for games that require an X display
 EXPOSE 7756
 
-ENTRYPOINT ["/init"]
+ENTRYPOINT ["/usr/bin/bip-init"]
 
 CMD ["/usr/bin/bip-ops"]

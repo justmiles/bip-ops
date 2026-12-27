@@ -93,7 +93,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
    - Port mappings
    - Any game-specific notes
 
-5. **`shutdown.sh`** (optional) — graceful shutdown script. If present, `bip-ops.sh` calls it on container stop via a trap handler. Currently no game servers implement this, but the hook exists.
+5. **`shutdown.sh`** (optional) — graceful shutdown script. If present, `bip-ops.sh` calls it on exit, after the game has stopped and the stop backup is done. Currently no game servers implement this, but the hook exists.
 
 ### Reference Examples
 
@@ -200,12 +200,27 @@ wrong fallback leaves the server `starting` for 10 minutes and reports no player
 
 ### Testing a stop
 
-The platform stops a server with Nomad (`kill_timeout = "30s"`): Docker sends TERM to s6's
-`/init`, s6 TERMs (and HUPs) every process, then KILLs after `S6_KILL_GRACETIME` ms (default
-3000; the game's HCL may raise it). That wait is fixed: s6 sleeps the whole grace even after every
-process has exited, so a stop takes the stop backup (svc-ofelia `finish`: rsnapshot `latest`,
-run before the game gets TERM, and it grows with the save size) + `S6_KILL_GRACETIME`. Keep the
-grace small and bound the stop hook to fit inside it; time a stop on a grown world. With Wine, `wineserver -k` can block ~15 s
+The platform stops a server with Nomad (`kill_timeout = "30s"`). Since JUST-395 a stop runs in
+this order (`bip-ops.sh`, all lines prefixed `[stop]` with a timestamp):
+
+1. Docker sends TERM to `/init`; s6 forwards it to `bip-ops` (`S6_CMD_RECEIVE_SIGNALS=1`)
+   instead of taking its services down first. X and svc-metrics stay up during the save.
+2. `bip-ops` takes ofelia down (no scheduled backup during the save; a running one is cut) and
+   runs `bip-stop-game <grace>`: TERM + CONT to every process of `bipops` except the supervised
+   services and backups, then waits until they have all exited, and KILLs the rest after the
+   grace. The grace is the game's `S6_KILL_GRACETIME` (default 10000 ms): `bip-init`, the
+   entrypoint, moves it to `BIPOPS_STOP_GRACETIME` and gives s6 a 1000 ms grace, because s6's
+   grace is a fixed sleep and every game process is gone by the time s6 shuts down. A game that
+   exits after 2 s now stops after 2 s, whatever its grace.
+3. The stop backup (`bip-backup`) runs after the game has exited, with what is left of
+   `BIPOPS_STOP_TIMEOUT` (30 s) minus `BIPOPS_STOP_RESERVE` (4 s). If time runs out the
+   backup is cut, never the save, and a cut backup leaves every snapshot as it was (see Backup
+   System).
+4. `bip-ops` exits; s6 takes the services down and exits.
+
+A grace above ~20 s (Empyrion 25000) leaves little or no time for the stop backup when the game
+uses all of it; the next scheduled backup after a restart covers it. Bound the stop hook to fit the
+grace; time a stop on a grown world. With Wine, `wineserver -k` can block ~15 s
 waiting for Wine's helper services (`services.exe`, `winedevice.exe`) after the game has exited;
 once the game process is gone, SIGKILL the rest (see `gameservers/pixark/start.sh` `cleanup`).
 Test exactly that, on the image the catalog pins:
@@ -214,7 +229,9 @@ Test exactly that, on the image the catalog pins:
    world exists, and list the save dir with mtimes (`find <dir> -type f -printf '%T@ %s %p\n'`).
 2. `docker stop -t 30 <c>`, note the time, list the save dir again from a throwaway container on the
    same volume, and read the game's own log for its save/shutdown lines. A file written after the
-   stop time is the save; the s6 `finish` backup line ("backup of <game> started at") marks the stop.
+   stop time is the save. `docker logs -t` timestamps every line: `[stop] ... stop requested`, the
+   game's save lines, `[stop] ... game exited`, then "backup of <game> started at". Compare the save
+   file with the same file in `/backups/snapshots/latest.0/<backupdir>` (md5): they must match.
 3. Do it at least twice: with Wine, which process dies first decides the outcome (Empyrion saved on
    one stop and lost the save on the other before JUST-391). The stop must also finish inside 30 s.
 4. Find the game's own save path before writing a stop hook: `docker exec -u bipops <c> kill -INT
@@ -286,10 +303,10 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   port to clear (see `gameservers/risingworld/start.sh`).
 - **`pkill -f`/`pgrep -f` inside `docker exec bash -c '...'` matches the bash -c itself** and
   kills your own shell (exit 143). Use `pgrep <exact process name>` or anchor with `^`.
-- **A save on stop has about 3 seconds.** On container stop s6 sends TERM to everything and
-  KILL `S6_KILL_GRACETIME` ms later (default 3000; a fixed wait, so raising it slows every stop of
-  that container). Nomad's own default `kill_timeout` is 5s. CryoFall saves on SIGTERM but needs
-  about 5s to compress the save, so its bipops-ui HCL sets `S6_KILL_GRACETIME=15000`. Time a stop
+- **A save on stop has `S6_KILL_GRACETIME` ms** (default 10000 since JUST-395, 3000 before). The
+  game gets TERM and is KILLed when the grace runs out; it is no longer a fixed wait (see Testing a
+  stop). Nomad's own default `kill_timeout` is 5s (the platform sets 30s). CryoFall saves on SIGTERM
+  but needs about 5s to compress the save, so its bipops-ui HCL sets `S6_KILL_GRACETIME=15000`. Time a stop
   with `docker stop -t 30` and compare the save mtime; a test without s6 (bare `docker run bash`)
   hides this.
 - **.NET servers** (CryoFall): install the runtime into `/game/.dotnet` from `start.sh` with a pinned
@@ -305,13 +322,18 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   game exit, the maintenance flag is already gone. `bip-restore` now also leaves
   `/run/bipops-relaunch`, which `bip-ops.sh` consumes. Test a restore with `docker exec <c> bip-restore
   latest.0` and check the game relaunches.
-- **Stopping the game runs a backup.** `bip-stop-game` TERMs ofelia, and its `finish` ran `rsnapshot latest`,
-  which rotated `latest.0` and wrote the state being replaced as the new `latest.0`. A restore of `latest.0`
-  then put that state back and reported success (0.33.0, found on Dragonwilds). `bip-restore` now stages
-  the snapshot before the stop, and `finish` skips its backup while `/run/bipops-maintenance` exists. Test a
-  restore by corrupting the live save first, then compare checksums with the snapshot taken before.
-- **`bip-stop-game` also TERMs ofelia** (it runs as `bipops`), whose restart and final backup can keep
-  the wait loop busy for the full 60 seconds before the KILL.
+- **Stopping the game used to run a backup.** `bip-stop-game` TERMed ofelia, and its `finish` ran
+  `rsnapshot latest`, which rotated `latest.0` and wrote the state being replaced as the new `latest.0`. A
+  restore of `latest.0` then put that state back and reported success (0.33.0, found on Dragonwilds).
+  `bip-restore` stages the snapshot before the stop. Since JUST-395 ofelia has no `finish` and
+  `bip-stop-game` leaves ofelia, X, svc-metrics and running backups alone (it also no longer waits 60 s
+  for a restarted ofelia). Test a restore by corrupting the live save first, then compare checksums
+  with the snapshot taken before.
+- **The stop backup used to run before the game saved** (before JUST-395): s6 took its services down
+  first, so ofelia's `finish` backed up the pre-save state and only then did the game get TERM. The
+  stop backup never held the final save, and on a large world it could use up the 30 s before the
+  game saved. Reproduced on Terraria, CryoFall and PixARK. Do not move backup work back into an s6
+  `finish` or `down` script.
 - **The image's `awk` is mawk, which block-buffers its input on a pipe.** A log filter like
   `> >(exec awk '...')` then shows nothing until 4 KB of output piles up, and readiness never
   fires. Use `awk -W interactive` (and `fflush()` after `print`). See `gameservers/archean/start.sh`.
@@ -390,10 +412,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   (`pgrep -f '^Z:.game.X\.exe'`); start it with TERM blocked *and HUP ignored*, because the
   container stop also sends SIGHUP and Wine unblocks HUP in some threads (an inherited ignore holds,
   Wine installs no HUP handler); keep `set -e` out of the stop trap (s6 TERMs the trap's own
-  `sleep`); give the game a private TERM-blocked Xvfb, since s6 stops `svc-x11` before the save;
+  `sleep`); give the game a private TERM-blocked Xvfb, since s6 stopped `svc-x11` before the save
+  (before JUST-395; X now stays up until the game exits, and no HUP is sent);
   and finish with `wineserver -k` plus killing Wine's autolaunched dbus, which inherit the block.
-- **`S6_KILL_GRACETIME` is a fixed wait.** A V Rising stop takes 15+ seconds with a 15000 grace even
-  though the game is gone after 5; size the grace to the measured save time, not generously.
+- **`S6_KILL_GRACETIME` was a fixed wait** before JUST-395 (a V Rising stop took 15+ seconds with a
+  15000 grace though the game was gone after 5). Now `bip-ops` returns as soon as the game exits, but
+  a grace above ~20 s still eats the stop backup's time when the game uses it all.
 - **Match-based hosts exit when the match ends** (Warzone 2100 `--autohost` exits 0 after game over).
   Loop in `start.sh`: relaunch on exit 0, exit on any other code, and stop over the command interface
   (`shutdown now`) so a stop is not mistaken for a match end. See `gameservers/warzone2100/start.sh`.
@@ -653,7 +677,15 @@ The `user` bundle in `s6-overlay/s6-rc.d/user/contents.d/` lists all services th
 - **Retention**: configurable via `BIPOPS_BACKUP_RETENTION_HOURLY`, `BIPOPS_BACKUP_RETENTION_DAILY`, `BIPOPS_BACKUP_RETENTION_WEEKLY` env vars (default: 3 each)
 - **Backup source**: `backupdir` from `.bip-ops.yaml`
 - **Backup destination**: `/backups/snapshots/`
-- **On shutdown**: ofelia's `finish` script triggers one final `rsnapshot latest` backup
+- **Taking a snapshot**: always `bip-backup` (as `bipops`; ofelia's `latest` job, `POST /api/backups`
+  and the stop backup). rsnapshot runs with `sync_first`: `rsnapshot sync` copies `backupdir` into
+  `/backups/snapshots/.sync`, then `rsnapshot latest` only rotates (renames + `cp -al .sync latest.0`).
+  A TERM during the sync stops it and skips the rotation, so `latest.N` stay intact and restorable
+  (the next sync repairs `.sync`); a TERM during the rotation waits for it. Never call
+  `rsnapshot latest` alone: with `sync_first` it would snapshot a stale `.sync`. `hourly`/`daily`/
+  `weekly` still rotate from `latest`. A `flock` on `/tmp/bip-backup.lock` keeps one at a time.
+- **On shutdown**: `bip-ops.sh` takes the stop backup after the game has exited (see Testing a stop).
+  A 3 GB backupdir syncs in about 7 s from scratch and about 1 s when only the save changed.
 
 ### Management API (svc-metrics)
 
@@ -671,7 +703,7 @@ port to the container port; there is no router port forward, so only the private
 |----------|---------|
 | `GET /api/status` | game, phase, players, ready, backupdir, busy |
 | `GET /api/backups` | list snapshots (name, type, time, size) |
-| `POST /api/backups` | back up now (async job, `rsnapshot latest`) |
+| `POST /api/backups` | back up now (async job, `bip-backup`) |
 | `POST /api/backups/{name}/restore` | async restore job (`scripts/bip-restore.sh`) |
 
 Both `POST` routes return 409 until the game has been launched, so neither can run while game

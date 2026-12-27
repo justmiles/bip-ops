@@ -127,7 +127,7 @@ then ends Wine. Two things make that work through a container stop:
   `start.sh` starts it first with the `noterm.so` shim (`tools/noterm`), which ignores TERM,
   HUP, INT and QUIT, and ends it with `wineserver -k` after the save.
 
-Set `S6_KILL_GRACETIME=6000` (the stop takes about 4 seconds; the grace is a fixed wait).
+Set `S6_KILL_GRACETIME=6000` (the stop takes about 4 seconds; the container stops as soon as the game has exited).
 
 ## Metrics
 

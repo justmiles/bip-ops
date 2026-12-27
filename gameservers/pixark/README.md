@@ -81,11 +81,10 @@ Wine's GStreamer backend is disabled (`WINEDLLOVERRIDES=winegstreamer=d`): with 
   and the wineserver ignores TERM (noterm shim), so the container's TERM does not kill it first.
   The game process exits about 1 s after the Ctrl+C; `start.sh` then SIGKILLs what is left of Wine
   (`wineserver -k` waits ~15 s for Wine's helper services such as `services.exe`, which made
-  stops run into the kill). Use `S6_KILL_GRACETIME=10000`. A stop takes: the platform's stop backup
-  (rsnapshot `latest`, run before the game gets TERM; it copies all of `terrain.db`, ~9.5 s at
-  0.76 GB), then the grace as a fixed wait (s6 sleeps all of it even after every process exits).
-  The stop hook is bounded to 9 s (RCON 3 s + exit wait 5 s + 1 s; measured ~1 s). So the backup
-  has ~18 s of Nomad's 30 s; a world past ~1.5 GB at this disk speed would run into the kill.
+  stops run into the kill). Use `S6_KILL_GRACETIME=10000`. The stop hook is bounded to 9 s (RCON
+  3 s + exit wait 5 s + 1 s). Since JUST-395 the stop backup runs after the game has exited: a
+  stop took 2.3 s in total (game gone after 2.1 s, backup 0.2 s). Before, the backup ran first
+  (~9.5 s at 0.76 GB when `terrain.db` had changed) and the grace was a fixed wait.
 - Saves: `ShooterGame/Saved/CubeServers/<map>/<world>/` (`Map/<map>.ark`, `terrain.db`,
   `World.ini`, player and tribe files). The whole `ShooterGame/Saved` folder is the backup dir
   (without `Logs/`).
