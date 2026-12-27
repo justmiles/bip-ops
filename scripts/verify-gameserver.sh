@@ -17,10 +17,17 @@
 #   --port N          Require this specific UDP/TCP port to be listening.
 #                     Without it, any listening port >= 1024 counts (noisier).
 #   --image IMG       Image to boot (default: justmiles/bipops:latest).
-#   --timeout SEC     Max seconds to wait (default: 1200 - SteamCMD can be slow).
+#   --timeout SEC     Max seconds to wait (default: 3600 - SteamCMD can be slow,
+#                     and the write limit below slows installs further).
 #   --runtime CMD     Container runtime: docker or podman (default: docker).
 #   --volume NAME     Reuse a named volume for /game (skips re-download on reruns).
 #                     Without it, an ephemeral volume is created and removed.
+#   --write-limit R   Cap the container's disk writes at R per second, e.g. 15mb
+#                     (default: 15mb; "none" removes the cap). Uncapped installs
+#                     saturate the test host's disk and stall everything on it.
+#   --write-device D  Block device the cap applies to, the one holding Docker's
+#                     volumes (default: /dev/mapper/data_vg-data_lv, or
+#                     $BIPOPS_TEST_WRITE_DEVICE).
 #   --env K=V         Extra environment variable for the container (repeatable).
 #   --keep            Do not remove the container/volume on exit (for debugging).
 #   -h, --help        Show this help.
@@ -33,9 +40,11 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 game=""
 port=""
 image="justmiles/bipops:latest"
-timeout=1200
+timeout=3600
 runtime="docker"
 volume=""
+write_limit="15mb"
+write_device="${BIPOPS_TEST_WRITE_DEVICE:-/dev/mapper/data_vg-data_lv}"
 keep=false
 env_args=()
 
@@ -45,7 +54,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,38p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+	sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 	exit "${1:-0}"
 }
 
@@ -71,6 +80,14 @@ while [ $# -gt 0 ]; do
 		volume="${2:-}"
 		shift 2
 		;;
+	--write-limit)
+		write_limit="${2:-}"
+		shift 2
+		;;
+	--write-device)
+		write_device="${2:-}"
+		shift 2
+		;;
 	--env)
 		env_args+=(-e "${2:-}")
 		shift 2
@@ -90,6 +107,12 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$game" ] || usage 1
+[ -n "$write_limit" ] || die "--write-limit needs a rate such as 15mb, or none"
+
+limit_args=()
+if [ "$write_limit" != none ]; then
+	limit_args=(--device-write-bps "$write_device:$write_limit")
+fi
 command -v "$runtime" >/dev/null 2>&1 || die "runtime not found: $runtime"
 [ -f "$REPO_ROOT/gameservers/$game/.bip-ops.yaml" ] ||
 	die "no such game server: gameservers/$game/.bip-ops.yaml not found"
@@ -157,12 +180,14 @@ echo "  image:   $image"
 echo "  usex:    $usex"
 echo "  timeout: ${timeout}s"
 [ -n "$port" ] && echo "  port:    $port (required)" || echo "  port:    any >= 1024"
+echo "  writes:  $([ "$write_limit" = none ] && echo 'not capped' || echo "$write_limit/s on $write_device")"
 echo "  volume:  $volume$([ "$owns_volume" = true ] && echo ' (ephemeral)')"
 echo
 
 "$runtime" rm -f "$cname" >/dev/null 2>&1 || true
 "$runtime" run -d --name "$cname" \
 	-e BIPOPS_GAMESERVER="$game" \
+	"${limit_args[@]}" \
 	"${env_args[@]}" \
 	-v "$volume:/game" \
 	"$image" >/dev/null
