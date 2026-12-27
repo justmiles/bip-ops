@@ -114,6 +114,16 @@ rm -f "$FIFO"
 mkfifo -m 600 "$FIFO"
 exec 3<>"$FIFO"
 
+# The engine ends a command-line "+map" value at the next word starting with - or +, so
+# "+map -sp_campaign_portal" starts with no map. Such a name is loaded with a console
+# "map" command instead, queued in the FIFO the server reads once it is up.
+if [[ "$MAP" == [-+]* ]]; then
+  MAP_ARGS=()
+  printf 'map %s\n' "$MAP" >&3
+else
+  MAP_ARGS=(+map "$MAP")
+fi
+
 export LD_LIBRARY_PATH="/game:/game/redist:${LD_LIBRARY_PATH}"
 
 echo "Starting Sven Co-op: port=$PORT map=$MAP maxplayers=$MAXPLAYERS"
@@ -122,7 +132,7 @@ echo "Starting Sven Co-op: port=$PORT map=$MAP maxplayers=$MAXPLAYERS"
 # The engine logs remote console lines with the password; mask_passwords.sed masks
 # them and password cvars. sed and awk ignore TERM so they drain the last lines.
 exec ./svends_i686 -game svencoop -strictportbind -port "$PORT" \
-  +map "$MAP" +maxplayers "$MAXPLAYERS" +servercfgfile bipops.cfg <&3 \
+  "${MAP_ARGS[@]}" +maxplayers "$MAXPLAYERS" +servercfgfile bipops.cfg <&3 \
   > >(trap "" TERM INT
     sed -u -E -f /gameservers/_hlds/mask-passwords.sed |
       exec awk -W interactive -v fifo="$FIFO" '

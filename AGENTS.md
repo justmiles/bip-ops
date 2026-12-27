@@ -428,6 +428,10 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `g_SurvivalMode.GetStartOn()` (remove it afterwards). `adminsfile` opens relative to `svencoop` without the search
   path (`../svencoop_addon/admins.txt` works). The engine caps `+maxplayers` at 32. `mp_logfile 0` (not `sv_logfile`)
   stops game log files, which would hold remote console lines with the password.
+  The engine ends a command-line `+map` value at the next word starting with `-` or `+`, so `+map -sp_campaign_portal`
+  boots with no map (only the `map <levelname>` usage line): `start.sh` loads such a name with a console `map` queued
+  in the FIFO. The mapcycle handles the dash name, but after manual `changelevel` jumps the game picked other next maps
+  (history-based, unexplained): test rotation from a fresh start and read `mp_nextmap_cycle` on the console.
 - **Source games with an install risk share `gameservers/_srcds`** (`srcds-install.sh <appid> <gamedir> [required files]`;
   see `gameservers/left4dead`). It retries a plain Linux install, then runs the "Invalid platform" workaround
   (one anonymous session: force windows + `app_update`, force linux + `app_update validate`), and checks
