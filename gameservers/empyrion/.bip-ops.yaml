@@ -12,7 +12,13 @@ backupexcludes:
   - Cache/
 configs: {}
 metrics:
-  strategy: logregex
+  # strategy: none until a real client has joined. The logregex block below is kept, ready to
+  # switch on: set strategy: logregex after a join test shows the per-minute status line
+  # ("INFO: Uptime=... players= N pfs=...") with N >= 1 on the pinned build. Only players= 0
+  # has been seen on our server (v1.21, 5264), and the only public line with a player (v1.19.2)
+  # is shortened by its poster. A pattern that wrongly stays at 0 would let idle shutoff stop
+  # a populated server; with strategy none it leaves the server alone (no ready signal either).
+  strategy: none
   interval: 30s
   logregex:
     # The dedicated server logs a status line every minute:

@@ -11,17 +11,22 @@ import (
 // TestLogregexEmpyrion drives the shipped gameservers/empyrion/.bip-ops.yaml count_pattern
 // and ready pattern. The ready line and the players= 0 status line are from a live
 // v1.21 (5264) server; the players= 3 line is the same line with another count (no
-// client joined during the test).
+// client joined during the test). Until a real join log replaces it, the game ships with
+// strategy: none so idle shutoff cannot stop a populated server on a wrong count of 0.
 func TestLogregexEmpyrion(t *testing.T) {
 	raw, err := os.ReadFile("../gameservers/empyrion/.bip-ops.yaml")
 	must(t, err)
 	var doc struct {
 		Metrics struct {
+			Strategy string         `yaml:"strategy"`
 			Logregex LogregexConfig `yaml:"logregex"`
 			Ready    ReadyConfig    `yaml:"ready"`
 		} `yaml:"metrics"`
 	}
 	must(t, yaml.Unmarshal(raw, &doc))
+	if doc.Metrics.Strategy != "none" {
+		t.Fatalf("empyrion strategy = %q; keep it none until a real join log proves count_pattern (then replace the players= 3 sample with that line)", doc.Metrics.Strategy)
+	}
 	lr := doc.Metrics.Logregex
 	if lr.CountPattern == "" {
 		t.Fatal("empyrion must set logregex.count_pattern")

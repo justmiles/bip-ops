@@ -83,10 +83,22 @@ a signal would kill them without a save. Give the container at least 25 seconds 
 
 ## Metrics
 
-The dedicated server logs a status line every minute,
-`INFO: Uptime=... players= N pfs=...`; svc-metrics takes the player count from it
-(`logregex.count_pattern`), so it works with `EMPYRION_PUBLIC=false` too. The server is ready
-when the first reserve playfield server reports `New reserve PfServer (PID n) ready`.
+Off for now (`strategy: none`): no player count and no ready signal, so idle shutoff
+leaves the server alone. It is switched on after a real client joins.
+
+The dedicated server logs a status line every minute, `INFO: Uptime=... players= N pfs=...`,
+and the config keeps a `logregex.count_pattern` for it (works with `EMPYRION_PUBLIC=false`
+too) and a ready pattern (`New reserve PfServer (PID n) ready`, the first reserve playfield
+server). Our own server (v1.21, build 5264) has only shown `players= 0`. Public logs searched
+2026-12-27 (Steam and empyriononline.com threads, v1.5 to v1.19) show only `players= 0` too,
+except one line from v1.19.2 (build 5150) with a client connected that the poster shortened:
+`INFO: Uptime=00h00m 60,339 ... heap= 442MB ... players= 1 ... nwqueue=Net:0/1`
+([Steam thread](https://steamcommunity.com/app/383120/discussions/0/5715697457577338376/)).
+That supports the pattern but is not a verbatim line, so it is not proof.
+
+To switch it on: join with a real client, check the server log (Loki) for a status line
+with `players= 1` that `count_pattern` matches, add it to
+`svc-metrics/logregex_empyrion_test.go`, then set `strategy: logregex` and release.
 
 ## Backups
 
