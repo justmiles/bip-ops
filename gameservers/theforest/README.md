@@ -54,7 +54,7 @@ For detailed information about these settings, please refer to the [Steam Commun
 | `THEFOREST_SERVER_PASSWORD_ADMIN`       |                   | Server administration password (blank means no password)              | any string                        |
 | `THEFOREST_SERVER_STEAM_ACCOUNT`        |                   | Steam account name for server (blank means anonymous)                 | any string                        |
 | `THEFOREST_ENABLE_VAC`                  | `off`             | Enable VAC (Valve Anti Cheat) on the server                           | on, off                           |
-| `THEFOREST_SERVER_AUTO_SAVE_INTERVAL`   | `30`              | Time between server auto saves in minutes                             | integer                           |
+| `THEFOREST_SERVER_AUTO_SAVE_INTERVAL`   | `15`              | Time between server auto saves in minutes                             | integer                           |
 | `THEFOREST_DIFFICULTY`                  | `Normal`          | Game difficulty mode                                                  | Peaceful, Normal, Hard            |
 | `THEFOREST_INIT_TYPE`                   | `Continue`        | Initialize new game or continue existing                              | New, Continue                     |
 | `THEFOREST_SLOT`                        | `1`               | Save game slot number                                                 | 1, 2, 3, 4, 5                     |

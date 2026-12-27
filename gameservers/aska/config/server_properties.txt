@@ -47,7 +47,7 @@ keep server world alive = {{getenv "ASKA_KEEP_WORLD_ALIVE" "false"}}
 
 //the style in which the server should save, possible options: every morning
 //disabled, every 5 minutes, every 10 minutes, every 15 minutes, every 20 minutes 
-autosave style = {{getenv "ASKA_AUTOSAVE_STYLE" "every morning"}}
+autosave style = {{getenv "ASKA_AUTOSAVE_STYLE" "every 10 minutes"}}
 
 //set to normal for the standard way of playing or to custom to be able to
 //customize certain aspects of gameplay

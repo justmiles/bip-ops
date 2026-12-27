@@ -192,6 +192,29 @@ wrong fallback leaves the server `starting` for 10 minutes and reports no player
 - [ ] Pass the readiness gate: `make verify GAMESERVER=<name>` (proves the port binds, nothing more)
   with `VERIFY_ARGS="--port <game port>"`. Without `--port` the gate passes on svc-metrics' port
   9091 before the game starts, so it proves nothing.
+- [ ] Test the stop (every game that keeps a world; see **Testing a stop** below) and say in the
+  bipops-ui readme what a stop can lose.
+
+### Testing a stop
+
+The platform stops a server with Nomad (`kill_timeout = "30s"`): Docker sends TERM to s6's
+`/init`, s6 TERMs (and HUPs) every process, then KILLs after `S6_KILL_GRACETIME` ms (default
+3000; the game's HCL may raise it). Test exactly that, on the image the catalog pins:
+
+1. Boot with the HCL's system env (`S6_KILL_GRACETIME` included) on a named volume, wait until the
+   world exists, and list the save dir with mtimes (`find <dir> -type f -printf '%T@ %s %p\n'`).
+2. `docker stop -t 30 <c>`, note the time, list the save dir again from a throwaway container on the
+   same volume, and read the game's own log for its save/shutdown lines. A file written after the
+   stop time is the save; the s6 `finish` backup line ("backup of <game> started at") marks the stop.
+3. Do it at least twice: with Wine, which process dies first decides the outcome (Empyrion saved on
+   one stop and lost the save on the other before JUST-391). The stop must also finish inside 30 s.
+4. Find the game's own save path before writing a stop hook: `docker exec -u bipops <c> kill -INT
+   <game pid>` is a console Ctrl+C under Wine (Enshrouded logs `exit: Ctrl_C` and saves; Abiotic
+   Factor, Sons of the Forest, The Forest, ASKA, No One Survived, SCUM and Subsistence exit without a
+   save). Then use console `exit`/`save` (winecon, FIFO, telnet, RCON) or Ctrl+C, always with the
+   noterm wineserver (see the wineserver lesson below).
+5. A world that changes only with a player (No One Survived, Icarus without a prospect, The Forest)
+   cannot prove a save; say so instead of guessing.
 
 ### Lessons From Shipped Games
 
@@ -492,7 +515,9 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **Empyrion (`gameservers/empyrion`)** runs `EmpyrionDedicated.exe` directly under distro Wine (no launcher, no
   winetricks) but needs a display even with `-batchmode -nographics` (private TERM-blocked Xvfb, as V Rising). Its
   playfield server processes inherit the TERM block; the stop is `saveandexit 0` over the telnet console (port +4,
-  random password in the `-dedicated` yaml, `/dev/tcp` from bash), about 2 s for an empty world. `-dedicated <file>`
+  random password in the `-dedicated` yaml, `/dev/tcp` from bash), about 2 s for an empty world. It needs the
+  noterm wineserver (one of two stops lost the save without it), and after `Done cleaning up` in its log the Unity
+  process lingers 20+ s before exiting, so the stop hook moves on at that line; HCL grace 15000 (stop ~17 s). `-dedicated <file>`
   and `-logFile` resolve relative to `/game` and `DedicatedServer/` respectively. A2S answers on game port + 1 only while
   `Srv_Public: true`, so players come from the per-minute `INFO: Uptime=... players= N` log line. The console's `diffs`
   shows the live difficulty values; A2S_RULES on the query port shows `MaxStructures`, `GameModeId`, `PasswordNeeded`
@@ -505,6 +530,8 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `wine client error:0: recvmsg: Connection reset by peer`. Start the wineserver yourself first with
   `LD_PRELOAD=/usr/lib/bipops/noterm.so wineserver -p` (`tools/noterm`: TERM, HUP, INT and QUIT
   handlers become SIG_IGN) and end it with `wineserver -k` after the save (`gameservers/returntomoria`).
+  GE-Proton games use `/opt/${GE_PROTON_VERSION}/files/bin/wineserver` the same way (`gameservers/enshrouded`:
+  Ctrl+C saves in about a second). V Rising and Space Engineers saved on 2 of 2 stops without it (JUST-391).
 - **Windows servers that read their console with `ReadConsoleInput` cannot be fed from a FIFO or a
   pty under Wine** (Return to Moria: `Failed to read console: 'Invalid handle.'`; without any display
   it exits at once). Give the server a private Xvfb so Wine creates a real console (conhost), then

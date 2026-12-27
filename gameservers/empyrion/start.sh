@@ -209,18 +209,28 @@ stop_server() {
   # No set -e here: the stop also TERMs our own "sleep", which must not abort.
   set +e
   echo "Stopping Empyrion: saving the world..."
-  local game deadline reply
+  local game deadline reply start_line done=""
   game=$(server_pid)
+  start_line=$(wc -l <"$LOG_FILE" 2>/dev/null || echo 0)
   deadline=$((SECONDS + ${EMPYRION_STOP_TIMEOUT:-22}))
-  while [ -n "$game" ] && kill -0 "$game" 2>/dev/null && [ $SECONDS -lt $deadline ]; do
+  while [ -n "$game" ] && kill -0 "$game" 2>/dev/null && [ $SECONDS -lt $deadline ] && [ -z "$done" ]; do
     reply=$(console 'saveandexit 0' 2>/dev/null | grep -E 'exit|Exit' | tail -n 2)
     [ -n "$reply" ] && echo "console: $reply"
     for _ in $(seq 1 20); do
       kill -0 "$game" 2>/dev/null || break
+      # The save is written and the playfield servers are down once the log
+      # says "Done cleaning up"; the Unity process itself can then linger for
+      # 20+ seconds before it exits, so stop waiting for it (JUST-391).
+      if tail -n +"$((start_line + 1))" "$LOG_FILE" 2>/dev/null | grep -q 'Done cleaning up'; then
+        done=1
+        sleep 2
+        break
+      fi
       sleep 0.5
     done
   done
-  if [ -n "$game" ] && kill -0 "$game" 2>/dev/null; then
+  [ -n "$done" ] && echo "Empyrion saved and shut down its playfields"
+  if [ -z "$done" ] && [ -n "$game" ] && kill -0 "$game" 2>/dev/null; then
     echo "WARNING: the server did not exit after saveandexit; killing it" >&2
   fi
   cleanup
@@ -258,6 +268,14 @@ for _ in $(seq 1 50); do
   [ -e /tmp/.X11-unix/X98 ] && break
   sleep 0.2
 done
+
+# wineserver catches SIGTERM and shuts down at once, taking the server and its
+# playfield servers with it, so a stop could kill the server before it took the
+# "saveandexit" (JUST-391: one of two stops ended without a save). Run it with
+# the noterm shim (TERM, HUP, INT and QUIT ignored); cleanup ends it with
+# "wineserver -k".
+wineserver -k 2>/dev/null || true
+LD_PRELOAD=/usr/lib/bipops/noterm.so wineserver -p
 
 cd "$SERVER_DIR"
 term_blocked wine ./EmpyrionDedicated.exe -batchmode -nographics \

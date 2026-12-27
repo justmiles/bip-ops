@@ -57,7 +57,7 @@ Below is a comprehensive list of all available configuration options for the Ask
 | Variable              | Default         | Description                                                                                                     |
 | --------------------- | --------------- | --------------------------------------------------------------------------------------------------------------- |
 | ASKA_KEEP_WORLD_ALIVE | "false"         | Keep world updating even without players (true/false)                                                           |
-| ASKA_AUTOSAVE_STYLE   | "every morning" | Save frequency (every morning, disabled, every 5 minutes, every 10 minutes, every 15 minutes, every 20 minutes) |
+| ASKA_AUTOSAVE_STYLE   | "every 10 minutes" | Save frequency (every morning, disabled, every 5 minutes, every 10 minutes, every 15 minutes, every 20 minutes) |
 | ASKA_MODE             | "normal"        | Game mode (normal/custom) - custom enables advanced settings                                                    |
 
 ### Custom Mode Settings (Only works when ASKA_MODE="custom")

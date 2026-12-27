@@ -37,7 +37,9 @@ docker run --rm -it --name bip-ops \
 | ----- | ---------------------------------------------------------------- |
 | /game | Server files, rendered config, and `savegame`/`logs` directories |
 
-Save games live in `/game/savegame` and are backed up by bip-ops (`backupdir`).
+Save games live in `/game/savegame` and are backed up by bip-ops (`backupdir`). A stop saves the world:
+`start.sh` sends the server a Ctrl+C (it saves in about a second) with the wineserver kept alive through
+the container TERM (noterm), so nothing since the last autosave is lost.
 
 ## Configuration
 
