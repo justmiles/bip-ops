@@ -199,7 +199,13 @@ wrong fallback leaves the server `starting` for 10 minutes and reports no player
 
 The platform stops a server with Nomad (`kill_timeout = "30s"`): Docker sends TERM to s6's
 `/init`, s6 TERMs (and HUPs) every process, then KILLs after `S6_KILL_GRACETIME` ms (default
-3000; the game's HCL may raise it). Test exactly that, on the image the catalog pins:
+3000; the game's HCL may raise it). That wait is fixed: s6 sleeps the whole grace even after every
+process has exited, so a stop takes the stop backup (svc-ofelia `finish`: rsnapshot `latest`,
+run before the game gets TERM, and it grows with the save size) + `S6_KILL_GRACETIME`. Keep the
+grace small and bound the stop hook to fit inside it; time a stop on a grown world. With Wine, `wineserver -k` can block ~15 s
+waiting for Wine's helper services (`services.exe`, `winedevice.exe`) after the game has exited;
+once the game process is gone, SIGKILL the rest (see `gameservers/pixark/start.sh` `cleanup`).
+Test exactly that, on the image the catalog pins:
 
 1. Boot with the HCL's system env (`S6_KILL_GRACETIME` included) on a named volume, wait until the
    world exists, and list the save dir with mtimes (`find <dir> -type f -printf '%T@ %s %p\n'`).

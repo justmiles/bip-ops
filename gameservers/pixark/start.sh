@@ -176,7 +176,7 @@ fi
 
 # wineserver catches SIGTERM and shuts down at once, taking the game with it,
 # and a container stop sends TERM to every process. Run it with the noterm
-# shim so the game can still save on stop; cleanup ends it with "wineserver -k".
+# shim so the game can still save on stop; cleanup kills it after the game exits.
 wineserver -k 2>/dev/null || true
 LD_PRELOAD=/usr/lib/bipops/noterm.so wineserver -p
 
@@ -217,16 +217,16 @@ stop_server() {
   # No set -e here: the stop also TERMs our own "sleep", which must not abort.
   set +e
   echo "Stopping PixARK: saving the world..."
-  svc-metrics rcon saveworld 2>&1 | tr -d '\r' | grep -v '^ *$' || echo "RCON save failed; Ctrl+C saves too"
+  # Bounded to fit S6_KILL_GRACETIME (10 s): RCON 3 s + exit 5 s + 1 s.
+  timeout 3 svc-metrics rcon saveworld 2>&1 | tr -d '\r' | grep -v '^ *$' || echo "RCON save failed; Ctrl+C saves too"
   local game
   game=$(pgrep -f '^Z:.game.ShooterGame.Binaries.Win64.PixARKServer\.exe' || true)
   echo "Sending Ctrl+C to the server (pid ${game:-none})"
   [ -n "$game" ] && kill -INT $game 2>/dev/null
-  # The Wine process lingers 20+ s after the server closes its log; the save
-  # is done by then, so move on at that line.
-  for _ in $(seq 1 80); do
+  # The game saves, closes its log ("Log file closed") and exits within about
+  # 1 s. Wait up to 5 s for the exit, then end Wine.
+  for _ in $(seq 1 20); do
     [ -n "$game" ] && kill -0 $game 2>/dev/null || break
-    grep -q '^\[.*\]Log file closed' "$LOG" 2>/dev/null && break
     sleep 0.25
   done
   grep -h 'Log file closed' "$LOG" 2>/dev/null | tail -1
@@ -235,7 +235,10 @@ stop_server() {
   exit 0
 }
 cleanup() {
-  wineserver -k 2>/dev/null || true
+  # "wineserver -k" waits about 15 s for Wine's helper services (services.exe,
+  # winedevice.exe, ...) to exit, which pushed stops to 27-30 s. The game has
+  # exited (or crashed) by now, so kill what is left of Wine at once.
+  pkill -KILL -u "$(id -u)" -f '\.exe( |$)|wineserver' 2>/dev/null || true
   pkill -KILL -u "$(id -u)" -x dbus-daemon 2>/dev/null || true
   pkill -KILL -u "$(id -u)" -x dbus-launch 2>/dev/null || true
 }
