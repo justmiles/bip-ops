@@ -57,6 +57,9 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
    - **usewine**: `true` if the game is a Windows binary run via Wine, `false` for native Linux
    - **usex**: `true` if the game requires an X11 display (GUI), `false` for headless
    - **steamid**: Steam Application ID (used by SteamCMD `+app_update`)
+   - **steambranch** (optional): Steam beta branch to install (`-beta <branch>`, e.g. `linuxbranch` for
+     HumanitZ). The start-time update check compares the installed buildid with this branch's buildid
+     (before JUST-100 it compared with `public`, so every start of a beta-branch game re-ran a full update).
    - **backupdir**: Absolute path inside the container where game saves/data live (rsnapshot backs this up)
    - **backupexcludes** (optional): list of unanchored rsync patterns under `backupdir` to keep out of
      snapshots, e.g. `SpudCache/` (see `gameservers/dragonwilds`). Restore leaves those paths in place.
@@ -338,6 +341,13 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `autorun.src` file) still aborts the session and saves, but the process then segfaults in teardown.
   Check that the save happens before the crash, and set `ulimit -c 0` in `start.sh`: the host's
   `core_pattern` pipes cores to systemd-coredump, so every stop would dump one on the Nomad host.
+- **The Isle EVRIMA (app 412680, branch `evrima`) is blocked on an EOS client pair (JUST-100).** The install is
+  the full Linux server (1.5 GB, UE5, `TheIsleServer.sh`), but with no `[EpicOnlineServices]`
+  `DedicatedServerClientId`/`DedicatedServerClientSecret` it exits at boot (`ClientCredentials.ClientId must be
+  an ANSI string between 1 and 64 in length`, `RequestExit(1)`). The install ships no value (only the key name
+  in the binary). Community eggs/templates all hard-code one shared pair; no developer source for it was found
+  (2026-12-27), so the game was not added. Game.ini key names are in the binary's strings (`bQueueEnabled`,
+  `QueuePort`, `bRconEnabled`, `MaxPlayerCount`, `ServerDayLengthMinutes`, `AdminsSteamIDs`, ...).
 - **Steamworks `InitGameServer returned false` on a native server** usually means steamclient.so is
   not in `~/.steam/sdk64`; symlink the copy the game or SteamCMD ships (`gameservers/turbosliders`).
 - **rsnapshot has no per-game excludes.** To keep logs out of a `backupdir`, move the log folder

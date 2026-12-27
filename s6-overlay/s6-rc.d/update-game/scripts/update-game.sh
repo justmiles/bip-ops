@@ -93,10 +93,12 @@ function updateServer {
 if [ -f steamapps/appmanifest_$GAME_ID.acf ]; then
   # Extract the currently installed build ID from the local manifest
   CURRENT_VERSION=$(grep '"buildid"' steamapps/appmanifest_$GAME_ID.acf | awk '{print $2}' | tr -d '"')
-  # Query Steam for the latest public build ID
+  # Query Steam for the latest build ID of the branch we install (a beta
+  # branch such as evrima or linuxbranch has its own buildid; comparing it with
+  # "public" made every start look like an update)
   LATEST_VERSION=$(/usr/lib/steamcmd/steamcmd.sh +login anonymous +app_info_print $GAME_ID +quit \
     | grep -EA 1000 '^\s+"branches"' \
-    | grep -EA 5 '^\s+"public"' \
+    | grep -EA 5 "^\\s+\"${STEAM_BRANCH:-public}\"" \
     | grep -m 1 -E '^\s+"buildid"' \
     | awk '{print $2}' | tr -d '"')
 
