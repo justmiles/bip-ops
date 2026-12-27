@@ -489,6 +489,16 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `--admin a,b` adds only `a` (repeat the flag). Console lines written back to back get merged, and one line of ~230+
   characters closes the console until restart (`input closed.`, serverlog only), so players come from A2S. `/run <lua>` on the console
   reads live settings (`Server().maxPlayers`, `GameSettings().permaDestruction`), `Galaxy():loadSector(x, y)` loads load.
+- **Empyrion (`gameservers/empyrion`)** runs `EmpyrionDedicated.exe` directly under distro Wine (no launcher, no
+  winetricks) but needs a display even with `-batchmode -nographics` (private TERM-blocked Xvfb, as V Rising). Its
+  playfield server processes inherit the TERM block; the stop is `saveandexit 0` over the telnet console (port +4,
+  random password in the `-dedicated` yaml, `/dev/tcp` from bash), about 2 s for an empty world. `-dedicated <file>`
+  and `-logFile` resolve relative to `/game` and `DedicatedServer/` respectively. A2S answers on game port + 1 only while
+  `Srv_Public: true`, so players come from the per-minute `INFO: Uptime=... players= N` log line. The console's `diffs`
+  shows the live difficulty values; A2S_RULES on the query port shows `MaxStructures`, `GameModeId`, `PasswordNeeded`
+  and `ServerInfo`. Stock `gameoptions.yaml` files put column-0 comments inside dataset entries: a patcher must not
+  treat them as the end of an entry. A save folder pre-created with a `gameoptions.yaml` keeps it (no
+  "Copied gameoptions"), so world rules count from a new world's first start. Nothing loads a playfield without a client.
 
 ## Releasing
 

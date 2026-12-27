@@ -1,0 +1,22 @@
+game: "Empyrion: Galactic Survival"
+usewine: true
+usex: false  # start.sh runs its own Xvfb (the server needs a window driver, see there)
+# Empyrion - Dedicated Server (Windows only, Unity, anonymous SteamCMD with the
+# platform forced to windows, ~18 GB). Runs on distro Wine.
+steamid: 530870
+# SaveDirectory: Games/<world>/ (the worlds), adminconfig.yaml (admins and bans)
+# and Blueprints/. The client cache the server builds for joining players is
+# kept out of the backup.
+backupdir: /game/Saves
+backupexcludes:
+  - Cache/
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # The dedicated server logs a status line every minute:
+    # "INFO: Uptime=00h05m 300.4 ... players= 2 pfs=r0/i1/a1 ticks=..."
+    count_pattern: 'INFO: Uptime=.* players= *([0-9]+) '
+  ready:
+    log_pattern: 'New reserve PfServer \(PID [0-9]+\) ready'
