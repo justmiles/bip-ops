@@ -1,0 +1,42 @@
+game: "PixARK"
+usewine: true
+usex: false  # runs headless under distro Wine (no display needed, tested 2026-12-27)
+# PixARK Dedicated Server (Windows only, UE4 / ARK engine v1.253, anonymous
+# SteamCMD, ~2.5 GB, verified 2026-12-27: the full server, not a stub). The
+# game client is app 593600.
+steamid: 824360
+# Saved/ holds the worlds (CubeServers/<map>/<world>/: terrain.db, Map/*.ark,
+# player and tribe files, World.ini with the seed) and Config/WindowsServer/
+# (GameUserSettings.ini). Logs/ stays out of the snapshots.
+backupdir: /game/ShooterGame/Saved
+backupexcludes:
+  - Logs/
+# start.sh merges its keys into GameUserSettings.ini: the server rewrites the
+# file on every start, so it is never re-rendered.
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The query port answers A2S
+  # ("Players: 0/10") and RCON "listplayers" replies "No Players Connected",
+  # but neither has been seen with a player yet. A count that wrongly stays at
+  # 0 would let idle shutoff stop a populated server; with strategy none the
+  # ready pattern still drives the boot phase (svc-metrics ready-only mode),
+  # without server_ready, so idle shutoff stays off. Once a join shows in A2S,
+  # switch to strategy: a2s.
+  strategy: none
+  interval: 30s
+  a2s:
+    query_port_env: PIXARK_QUERY_PORT
+    port: 27015  # same fallback as start.sh
+  # Used by "svc-metrics rcon" (start.sh saves over RCON before a stop).
+  rcon:
+    command: listplayers
+    port_env: PIXARK_RCON_PORT
+    port: 27020  # same fallback as start.sh
+    # The admin password (also the RCON login); start.sh writes it here.
+    password_file: /game/.pixark-admin-password
+  ready:
+    # Logged once the cube world is generated or loaded and the server is
+    # registered with Steam (A2S answers from then on). "Full Startup" comes
+    # earlier, while the terrain is still being generated (2+ minutes on a new
+    # world), when players cannot join yet.
+    log_pattern: "FOnlineAsyncTaskSteamCreateServer bWasSuccessful: 1"

@@ -547,6 +547,22 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   clamp levels silently (EnemyAggression has no verylow; Survival/Mining/World drops no veryhigh). An
   empty server pauses (the UE frame counter nearly stops), so `ServerFPS`/`LoadedAreaLimit` cannot be
   checked without players. Players: console `players` ("Players: 0/8"); no join seen yet.
+- **Wine's GStreamer backend can kill a UE server at map load** (PixARK: `*** bit out of range 0 - FD_SETSIZE
+  on fd_set ***: terminated` plus a `libgstopenni2.so` segfault on stdout, then the server exits 0 a few
+  minutes after `LogNet: Browse:` with nothing in its log). `WINEDLLOVERRIDES="winegstreamer=d"` fixed it; the
+  server only loses its intro movies (`LogWmfMedia:Error`).
+- **PixARK (`gameservers/pixark`)**: anonymous install (2.5 GB), ARK engine v1.253 under distro Wine, headless
+  (`usex: false`). It binds UDP game port + 1 (not the game port itself, which A2S still advertises), UDP query,
+  TCP cube port (voxel terrain stream) and TCP RCON. A query port of game port + 1 collides with the raw socket.
+  `MaxPlayers` in GameUserSettings.ini is ignored (A2S showed 70): pass it in the map URL. `SessionName`,
+  passwords, `ServerPVE` and `AutoSavePeriodMinutes` work from the INI; the server drops keys at their default.
+  It logs the RCON password at start (`RCONServer Initianlized, Password : ...`): mask it. `-Seed=` only seeds a
+  new world (World.ini `ServerSeed` wins). `Full Startup` comes 2+ minutes before a new (or reloaded) world is
+  playable; ready is the Steam registration (`FOnlineAsyncTaskSteamCreateServer bWasSuccessful: 1`), after
+  `server is ready. check all chunks that need save.` Ctrl+C saves and logs `Log file closed` within a second,
+  then the Wine process lingers 20+ s: the stop hook moves on at that line. The log writes ~20 `CheckSaveLayer`
+  lines per second during saves; `start.sh` filters them. XP/taming/harvest/difficulty/day speed cannot be read
+  back without a client (no log line, RCON getter or A2S rule), so they are not offered.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
