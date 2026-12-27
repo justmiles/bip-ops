@@ -458,7 +458,9 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   "Setting breakpad minidump" until exit): run it under `stdbuf -oL -eL`. It reads console commands on stdin
   even without a tty, so `start.sh` feeds it from a private FIFO; that is how tests change maps (`map trinity ca`)
   and query cvars, and how a stop sends `quit`. A raw TERM kills it at once (exit 143) without writing its access
-  list. It writes `access.txt` with CRLF line ends: strip them before editing lines. `bot_minplayers` bots persist
+  list. `sv_idleExit` (default 120, seconds) exits the whole game, and so the container, that long after no map is
+  loaded (`killserver` or a map that fails to load); it does not fire on an empty server, with or without bots.
+  `server.cfg` sets it to 0. It writes `access.txt` with CRLF line ends: strip them before editing lines. `bot_minplayers` bots persist
   across map and mode changes and A2S reports them in the bots field. Workshop downloads work anonymously (the
   install dir's `steamapps` must be writable by the game user). No `~/.steam/sdk64` link is needed.
 
