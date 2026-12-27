@@ -480,6 +480,14 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `server.cfg` sets it to 0. It writes `access.txt` with CRLF line ends: strip them before editing lines. `bot_minplayers` bots persist
   across map and mode changes and A2S reports them in the bots field. Workshop downloads work anonymously (the
   install dir's `steamapps` must be writable by the game user). No `~/.steam/sdk64` link is needed.
+- **Avorion (`gameservers/avorion`)** must run from `/game` (it loads `data/scripts` and the local `steamclient.so` from
+  the working directory; elsewhere Lua includes fail and Steam init falls back to TCP). Every port is its own flag
+  (`--port`, `--query-port`, `--steam-query-port`, `--steam-master-port`); with Steam networking nothing binds the game
+  port and the Steam query socket carries the game. A non-default query port only works for listed servers ("Join via
+  IP" then fails), so it is always listed. Command-line settings are written into `server.ini`, and the server ignores a
+  `server.ini` that starts with a blank line. A missing `Seed`/`Scenario` key makes seed `0` / a Creative galaxy.
+  `--admin a,b` adds only `a` (repeat the flag). Console lines written back to back get merged. `/run <lua>` on the console
+  reads live settings (`Server().maxPlayers`, `GameSettings().permaDestruction`), `Galaxy():loadSector(x, y)` loads load.
 
 ## Releasing
 

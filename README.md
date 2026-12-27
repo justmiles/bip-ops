@@ -88,6 +88,7 @@ Currently, BipOps supports the following games:
 - [**V Rising**](./gameservers/vrising/README.md)
 - [**ARK: Survival Evolved**](./gameservers/arksurvivalevolved/README.md)
 - [**Space Engineers**](./gameservers/spaceengineers/README.md)
+- [**Avorion**](./gameservers/avorion/README.md)
 
 Each game has its own configuration and management scripts.
 

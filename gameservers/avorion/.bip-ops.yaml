@@ -1,0 +1,27 @@
+game: Avorion
+usewine: false
+usex: false
+# Avorion Dedicated Server: anonymous SteamCMD, native 64-bit Linux (~190 MB,
+# build 2.6). The client game is app 445220.
+steamid: 565060
+# The galaxy folder (sectors, factions, players, admin.xml, server.ini) lives
+# in avorion-data/galaxy. The server's own log files are kept out of backups.
+backupdir: /game/avorion-data
+backupexcludes:
+  - serverlog*
+  - server-stats*
+  - profiling_stats.txt
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh sends "/players" to the console every 30s; the server replies
+    # "online players (N):" followed by one line per player. The output filter
+    # prints the count line on change (and every 10 minutes), and start.sh
+    # prints a 0 baseline at every launch. Verified with the 0-player reply on
+    # build 2.6.0.44650; a non-zero count needs a real client.
+    count_pattern: '^online players \(([0-9]+)\):$'
+  ready:
+    # Printed once the galaxy is loaded and the server accepts players.
+    log_pattern: '^Server startup complete\.$'
