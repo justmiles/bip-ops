@@ -191,12 +191,24 @@ wrong fallback leaves the server `starting` for 10 minutes and reports no player
 - [ ] Create `gameservers/<name>/config/<templates>` (if the game has configurable settings)
 - [ ] Create `gameservers/<name>/README.md`
 - [ ] Update `README.md` supported games list with link to new game's README
-- [ ] Test by building the Docker image and running: `docker run -e BIPOPS_GAMESERVER=<name> ...`
+- [ ] Test by building the Docker image and running:
+  `docker run --device-write-bps /dev/mapper/data_vg-data_lv:15mb -e BIPOPS_GAMESERVER=<name> ...`
 - [ ] Pass the readiness gate: `make verify GAMESERVER=<name>` (proves the port binds, nothing more)
   with `VERIFY_ARGS="--port <game port>"`. Without `--port` the gate passes on svc-metrics' port
   9091 before the game starts, so it proves nothing.
 - [ ] Test the stop (every game that keeps a world; see **Testing a stop** below) and say in the
   bipops-ui readme what a stop can lose.
+
+### Limit disk writes in tests
+
+The test host's data disk also holds the tracker's database. Uncapped installs saturate it, and the
+tracker then times out and loses its sign-ins.
+
+- Every test `docker run` must include `--device-write-bps /dev/mapper/data_vg-data_lv:15mb`,
+  including containers you recreate or name yourself. `make verify` adds it on its own.
+- Run one game server test at a time. The cap is per container, so parallel tests add up.
+- Reuse the test's named `/game` volume instead of downloading the game again.
+- Allow for slow installs: 18 GB of writes takes about 20 minutes at this rate.
 
 ### Testing a stop
 
