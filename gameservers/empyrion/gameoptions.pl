@@ -53,6 +53,8 @@ sub rule_value {
     } elsif ($allowed eq 'bool') {
         return 'true'  if $v =~ /^(true|1|yes)$/i;
         return 'false' if $v =~ /^(false|0|no)$/i;
+    } elsif ($allowed =~ /^int:/ && $v eq "0") {
+        return undef;    # 0 = keep the world's value
     } elsif ($allowed =~ /^int:(-?\d+):(-?\d+)$/) {
         my ($min, $max) = ($1, $2);
         return $v + 0 if $v =~ /^-?\d+$/ && $v >= $min && $v <= $max;

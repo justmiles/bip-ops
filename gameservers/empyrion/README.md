@@ -56,7 +56,7 @@ Empty or `default` leaves the scenario's value.
 | `EMPYRION_BACKPACK_DROP` | `DropEverything`, `DropBagOnly`, `DropNothing` | `DiffPlayerBackpackDrop` |
 | `EMPYRION_ENEMY_STRENGTH` | `Easy`, `Medium`, `Hard` | `DiffAttackStrength` |
 | `EMPYRION_ORE_AMOUNT` | `Rich`, `Normal`, `Poor` | `DiffAmountOfOre` (ore already generated on visited playfields keeps its amount) |
-| `EMPYRION_MAX_STRUCTURES` | 10-1000 | `MaxStructures` per playfield |
+| `EMPYRION_MAX_STRUCTURES` | 10-1000 (0 = keep) | `MaxStructures` per playfield |
 
 Check them on a running server: the console's `diffs` lists the difficulty values, and
 A2S_RULES on the query port shows `MaxStructures`, `MaxPlayers`, `PasswordNeeded`, `GameModeId`
