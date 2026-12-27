@@ -63,7 +63,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
      Do not anchor them with a leading `/`: rsnapshot runs rsync with `--relative`, so an anchored
      pattern would have to repeat the full `/game/...` path and silently matches nothing.
    - **configs**: Key/value map of template source → rendered destination path
-   - **metrics**: Block driving the `svc-metrics` sidecar (active player count + server-ready signal). See **Metrics (svc-metrics)** below. Omit the block or set `strategy: none` to leave the sidecar idle.
+   - **metrics**: Block driving the `svc-metrics` sidecar (active player count + server-ready signal). See **Metrics (svc-metrics)** below. Omit the block or set `strategy: none` to leave the sidecar idle (with a `ready.log_pattern`, `none` still reports the boot phase from the log, without `server_ready`).
 
 2. **`start.sh`** — launch script for the game server. Conventions:
    - Shebang: `#!/bin/bash` with `set -e`
@@ -499,6 +499,31 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   and `ServerInfo`. Stock `gameoptions.yaml` files put column-0 comments inside dataset entries: a patcher must not
   treat them as the end of an entry. A save folder pre-created with a `gameoptions.yaml` keeps it (no
   "Copied gameoptions"), so world rules count from a new world's first start. Nothing loads a playfield without a client.
+- **wineserver dies on SIGTERM and takes every Wine process with it.** It unblocks and catches TERM
+  (`SigCgt` has bit 15 even when started under a TERM block), so a stop path that needs Wine after
+  the container's TERM broadcast (typing a console command, `wine` helpers) fails with
+  `wine client error:0: recvmsg: Connection reset by peer`. Start the wineserver yourself first with
+  `LD_PRELOAD=/usr/lib/bipops/noterm.so wineserver -p` (`tools/noterm`: TERM, HUP, INT and QUIT
+  handlers become SIG_IGN) and end it with `wineserver -k` after the save (`gameservers/returntomoria`).
+- **Windows servers that read their console with `ReadConsoleInput` cannot be fed from a FIFO or a
+  pty under Wine** (Return to Moria: `Failed to read console: 'Invalid handle.'`; without any display
+  it exits at once). Give the server a private Xvfb so Wine creates a real console (conhost), then
+  attach to it with `/usr/lib/bipops/winecon.exe send|dump|tail <pid or exe name>` (`tools/winecon`,
+  Go cross-built for windows, `AttachConsole` + `WriteConsoleInputW` / `ReadConsoleOutputCharacterW`).
+  Its output goes to the console window only, not to stdout or the log file: `winecon tail` copies it.
+- **Return to Moria (`gameservers/returntomoria`)**: anonymous install (4.4 GB, no product key), UE4
+  under distro Wine. Its config, permissions and rules files sit next to `MoriaServer.exe` and are
+  replaced (not edited) when the server rewrites them: `start.sh` keeps them in the backupdir with
+  symlinks and re-adopts a replaced file every minute. Console `exit` saves in under a second; Ctrl+C
+  exits after a minute without a save. Difficulty in the config counts only for new worlds; the console
+  `setdifficulty`/`setcustomdifficulty` changes the loaded world and the save keeps it. Some categories
+  clamp levels silently (EnemyAggression has no verylow; Survival/Mining/World drops no veryhigh). An
+  empty server pauses (the UE frame counter nearly stops), so `ServerFPS`/`LoadedAreaLimit` cannot be
+  checked without players. Players: console `players` ("Players: 0/8"); no join seen yet.
+- **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
+  from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
+  shutoff stays off for a game whose player count is not proven yet. It follows
+  `logregex.log_file` when a logregex block is kept in the config, else the s6 game log.
 
 ## Releasing
 

@@ -1,0 +1,29 @@
+game: "The Lord of the Rings: Return to Moria"
+usewine: true
+usex: false  # start.sh runs its own Xvfb (the console needs a display; see there)
+# Return to Moria Dedicated Server (Windows only, UE4, anonymous SteamCMD, ~4.4 GB,
+# verified 2026-12-27 on 1.6.7.219072: no product key or Steam login needed).
+steamid: 3349480
+# Moria/Saved holds the worlds (SaveGamesDedicated/*.sav), the invite code seed
+# (Config/InviteSeed.cfg) and, in Server/, the server's config, permissions and rules
+# files (symlinked into /game by start.sh).
+backupdir: /game/Moria/Saved
+backupexcludes:
+  - Logs/
+  - CrashReportClient/
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. start.sh polls the console command
+  # "players" every minute and logs its reply ("Players: 0/8") whenever it changes; the
+  # logregex block below reads it, ready to switch on: set strategy: logregex once a join
+  # test shows "Players: 1/8" on the pinned build. A count that wrongly stays at 0 would let
+  # idle shutoff stop a populated server; with strategy none it leaves the server alone.
+  # The ready pattern still drives the boot phase (svc-metrics ready-only mode), without
+  # server_ready, so idle shutoff stays off.
+  strategy: none
+  interval: 30s
+  logregex:
+    count_pattern: '^Players: ([0-9]+)/[0-9]+$'
+  ready:
+    # Console line once the world is loaded and the session is hosted.
+    log_pattern: 'Started hosting the game\. Invite code: '

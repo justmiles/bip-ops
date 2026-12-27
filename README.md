@@ -90,6 +90,7 @@ Currently, BipOps supports the following games:
 - [**Space Engineers**](./gameservers/spaceengineers/README.md)
 - [**Avorion**](./gameservers/avorion/README.md)
 - [**Empyrion: Galactic Survival**](./gameservers/empyrion/README.md)
+- [**The Lord of the Rings: Return to Moria**](./gameservers/returntomoria/README.md)
 
 Each game has its own configuration and management scripts.
 

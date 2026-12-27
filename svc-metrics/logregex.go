@@ -198,3 +198,18 @@ func waitForFile(path string, checkSec int) {
 		sleepN(checkSec)
 	}
 }
+
+// newReadyWatcher follows the game log for ready.log_pattern only, for games
+// with strategy none (no proven player source). The log file is the logregex
+// block's log_file when one is kept in the config, else the s6 game log.
+func newReadyWatcher(cfg *MetricsConfig) func() bool {
+	logFile := "/var/log/gameserver/current"
+	if cfg.Logregex != nil && cfg.Logregex.LogFile != "" {
+		logFile = cfg.Logregex.LogFile
+	}
+	s := newLogregexCountStrategy(logFile, "", "", "", false, cfg.Ready).(*logregexStrategy)
+	return func() bool {
+		sm, _ := s.Collect()
+		return sm.ServerReady
+	}
+}

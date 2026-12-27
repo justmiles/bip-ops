@@ -103,3 +103,41 @@ func TestReadyWithoutProbeNeverClaimsPlayerCount(t *testing.T) {
 		})
 	}
 }
+
+// A game with strategy none and a ready.log_pattern is reported ready when its
+// log says so, but never with server_ready: its player count is unknown, and
+// server_ready would let idle shutoff stop a populated server.
+func TestReadyOnlyFromLog(t *testing.T) {
+	r, got, flag := capture(t, nil)
+	logReady := false
+	r.readyOnly = func() bool { return logReady }
+
+	r.tick()
+	launchGame(t, flag, time.Minute) // past noProbeSettle: must still wait for the log
+	r.tick()
+	logReady = true
+	if next := r.tick(); next != 30*time.Second {
+		t.Errorf("next = %v, want the configured interval", next)
+	}
+
+	want := []string{"updating", "starting", "ready"}
+	if len(*got) != len(want) {
+		t.Fatalf("pushes = %d, want %d", len(*got), len(want))
+	}
+	for i, p := range *got {
+		if p.Phase != want[i] || p.ServerReady {
+			t.Errorf("push %d = phase %q ready %v, want phase %q ready false", i, p.Phase, p.ServerReady, want[i])
+		}
+	}
+}
+
+// The ready watcher falls back to "ready" after probeTimeout like a probe.
+func TestReadyOnlyGivesUp(t *testing.T) {
+	r, got, flag := capture(t, nil)
+	r.readyOnly = func() bool { return false }
+	launchGame(t, flag, probeTimeout+time.Second)
+	r.tick()
+	if len(*got) != 1 || (*got)[0].Phase != "ready" || (*got)[0].ServerReady {
+		t.Fatalf("got %+v, want one ready push without server_ready", *got)
+	}
+}

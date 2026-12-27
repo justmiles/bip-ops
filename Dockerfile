@@ -6,6 +6,18 @@ RUN go mod download
 COPY svc-metrics/ .
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o /svc-metrics .
 
+# Build winecon.exe, the Windows console helper run under Wine (tools/winecon)
+FROM golang:1.23-bullseye AS winecon-builder
+WORKDIR /build
+COPY tools/winecon/ .
+RUN CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /winecon.exe .
+
+# Build noterm.so, the LD_PRELOAD shim that keeps wineserver alive through a
+# container stop (tools/noterm)
+FROM gcc:13-bookworm AS noterm-builder
+COPY tools/noterm/noterm.c /build/noterm.c
+RUN gcc -O2 -Wall -Werror -shared -fPIC -o /noterm.so /build/noterm.c -ldl
+
 FROM ubuntu:noble
 
 RUN userdel -r ubuntu && useradd --create-home bipops
@@ -119,6 +131,8 @@ RUN chmod +x /usr/bin/bip-restore /usr/bin/bip-stop-game
 
 # Copy svc-metrics binary from builder stage
 COPY --from=svc-metrics-builder /svc-metrics /usr/bin/svc-metrics
+COPY --from=winecon-builder /winecon.exe /usr/lib/bipops/winecon.exe
+COPY --from=noterm-builder /noterm.so /usr/lib/bipops/noterm.so
 
 # S6 settings
 ENV S6_VERBOSITY=1 \

@@ -10,10 +10,14 @@ const bootInterval = 5 * time.Second
 
 // reporter samples the game and publishes its phase and player count.
 type reporter struct {
-	strat    Strategy // nil for games with no readiness probe
-	interval time.Duration
-	url      string
-	token    string
+	strat Strategy // nil for games with no readiness probe
+	// readyOnly, set only when strat is nil, reports whether the game has
+	// logged its ready line. It moves the phase to "ready" but never sets
+	// server_ready: the player count is unknown, so idle shutoff stays off.
+	readyOnly func() bool
+	interval  time.Duration
+	url       string
+	token     string
 
 	probed bool // the probe has seen the game ready at least once
 }
@@ -38,7 +42,13 @@ func (r *reporter) tick() time.Duration {
 		}
 	}
 
-	phase := bootPhase(sample.ServerReady, giveUp)
+	logReady := false
+	if r.strat == nil && r.readyOnly != nil {
+		giveUp = probeTimeout
+		logReady = r.readyOnly()
+	}
+
+	phase := bootPhase(sample.ServerReady || logReady, giveUp)
 	slog.Debug("sample", "phase", phase, "players", sample.ActivePlayerCount, "ready", sample.ServerReady)
 	updatePrometheus(sample)
 	setAPIPhase(phase)

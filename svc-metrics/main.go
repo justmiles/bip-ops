@@ -47,6 +47,10 @@ func main() {
 			os.Exit(1)
 		}
 		r.strat, name = strat, strat.Name()
+	} else if cfg != nil && cfg.Ready != nil && cfg.Ready.LogPattern != "" {
+		// Ready-only: no player count yet, but the boot-complete line is known.
+		r.readyOnly = newReadyWatcher(cfg)
+		name = "none (ready from log)"
 	}
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
