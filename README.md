@@ -58,6 +58,7 @@ Currently, BipOps supports the following games:
 - [**Half-Life 2: Deathmatch**](./gameservers/hl2dm/README.md)
 - [**Half-Life**](./gameservers/halflife/README.md)
 - [**Half-Life: Opposing Force**](./gameservers/opposingforce/README.md)
+- [**Sven Co-op**](./gameservers/svencoop/README.md)
 - [**Half-Life Deathmatch: Source**](./gameservers/hldms/README.md)
 - [**Team Fortress Classic**](./gameservers/tfc/README.md)
 - [**Quake Live**](./gameservers/quakelive/README.md)

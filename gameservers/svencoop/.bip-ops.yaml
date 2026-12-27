@@ -1,0 +1,26 @@
+game: "Sven Co-op"
+usewine: false
+usex: false
+# Sven Co-op Dedicated Server: its own Steam app (not HLDS app 90), anonymous,
+# native 32-bit Linux (svends_i686), about 2.7 GB.
+steamid: 276060
+# Settings (bipops.cfg, bipops_rules.cfg, bipops_mapcycle.txt, admins.txt,
+# custom.cfg) and custom maps and content. svencoop_addon is the game's own
+# custom-content folder, searched before svencoop. The server keeps no player
+# data between runs (only map node graphs and sound caches, rebuilt on demand),
+# so there is no world to back up.
+backupdir: /game/svencoop_addon
+configs:
+  "config/bipops.cfg": "/game/svencoop_addon/bipops.cfg"
+  "config/bipops_rules.cfg": "/game/svencoop_addon/bipops_rules.cfg"
+  "config/bipops_mapcycle.txt": "/game/svencoop_addon/bipops_mapcycle.txt"
+metrics:
+  # The game port answers A2S with the live player count. Sven Co-op ships no
+  # bots; monsters are not players.
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: SVENCOOP_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    log_pattern: 'Connection to Steam servers successful'

@@ -1,0 +1,3 @@
+{{range (strings.Split "," (getenv "SVENCOOP_MAPCYCLE" "-sp_campaign_portal,abandoned,BlackMesaEPF,bm_sts,crystal,ctf_warforts,deadsimpleneo2,desertcircle,fortified1,hplanet,incoming,infested,intruder,judgement,last,mommamesa,mustard,osprey,polar_rescue,quarter,sandstone,sc_another,sc_doc,sc_mazing,sc_persia,sc_psyko,sc_robination_revised,sc_tetris1,snd,stadium4,suspension,svencoop1,th_ep1_00,th_escape,toadsnatch,toonrun1,turretfortress,uplink,yabma")) -}}
+{{strings.TrimSpace .}}
+{{end -}}

@@ -415,6 +415,19 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   profiles: more expert bots never join and print "All bot profiles at this difficulty level are in use." every frame.
   On a map without a `.nav` file the first bot builds one (no A2S replies meanwhile, ~1 min for de_inferno), then the game
   library quits the server with a segfault (exit 139); `czero/start.sh` relaunches on that map.
+- **Sven Co-op (`gameservers/svencoop`) is its own app (276060), not HLDS app 90**: plain `steamid` install,
+  `svends_i686` launched directly (`svends_run` relaunches after a crash). It reuses only `_hlds/mask-passwords.sed`
+  and `hlds_rotate_mapcycle`. `svencoop_addon` is searched before `svencoop` (settings, custom content, backupdir).
+  Every map start runs the server cfg, then `default_map_settings.cfg`, then the map's own `maps/<map>.cfg`, which
+  resets the time limit and more: `start.sh` feeds the console from a FIFO and runs `bipops_rules.cfg` again after
+  each `Started map` line (needs `log on`). `mp_survival_starton` is read only at map init, so a later cvar change
+  does nothing (the cvar reads back right but survival ignores it): `start.sh` writes copies of
+  `default_map_settings.cfg` and the map cfgs that set it into `svencoop_addon` instead. Survival never activates on
+  an empty server; to check settings without a client, a test-only AngelScript plugin in
+  `svencoop_addon/scripts/plugins` plus `svencoop_addon/default_plugins.txt` and `as_reloadplugins` can print
+  `g_SurvivalMode.GetStartOn()` (remove it afterwards). `adminsfile` opens relative to `svencoop` without the search
+  path (`../svencoop_addon/admins.txt` works). The engine caps `+maxplayers` at 32. `mp_logfile 0` (not `sv_logfile`)
+  stops game log files, which would hold remote console lines with the password.
 - **Source games with an install risk share `gameservers/_srcds`** (`srcds-install.sh <appid> <gamedir> [required files]`;
   see `gameservers/left4dead`). It retries a plain Linux install, then runs the "Invalid platform" workaround
   (one anonymous session: force windows + `app_update`, force linux + `app_update validate`), and checks
