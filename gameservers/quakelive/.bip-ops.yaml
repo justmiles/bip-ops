@@ -1,0 +1,29 @@
+game: "Quake Live"
+usewine: false
+usex: false
+# Quake Live Dedicated Server: anonymous SteamCMD, native Linux (64-bit binary
+# qzeroded.x64 is used), ~1.1 GB. The client game is app 282440.
+steamid: 349090
+# fs_homepath: settings (server.cfg, workshop.txt, bipops_mappool.txt), the
+# access list (admins, moderators, bans), autoexec.cfg and custom content
+# (baseq3/scripts/*.factories, extra .pk3 files). A match keeps nothing across
+# a restart, so there is no world to back up.
+backupdir: /game/quakelive
+backupexcludes:
+  # Extracted from bin.pk3 on every start.
+  - qagamex64.so
+  - profile.pid
+configs:
+  "config/server.cfg": "/game/quakelive/baseq3/server.cfg"
+  "config/workshop.txt": "/game/quakelive/baseq3/workshop.txt"
+metrics:
+  # The game port answers A2S (GameID 282440). Bots from QUAKELIVE_BOTS are in
+  # the reply's bot count and must not keep an empty server running.
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: QUAKELIVE_PORT
+    port: 27960  # same fallback as start.sh
+    exclude_bots: true
+  ready:
+    log_pattern: 'zmq stats and rcon passwords updated'

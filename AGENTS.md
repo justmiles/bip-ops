@@ -454,6 +454,13 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **Wine servers**: Unreal servers often crash-loop under distro Wine. Spaces in a Wine
   `backupdir` path break rsnapshot. Servers that route through Steam Datagram Relay bind no
   gateable port. Expect Wine titles to need hand work; native Linux servers are much cheaper.
+- **Quake Live (`gameservers/quakelive`)**: the console output is block-buffered on a pipe (nothing after
+  "Setting breakpad minidump" until exit): run it under `stdbuf -oL -eL`. It reads console commands on stdin
+  even without a tty, so `start.sh` feeds it from a private FIFO; that is how tests change maps (`map trinity ca`)
+  and query cvars, and how a stop sends `quit`. A raw TERM kills it at once (exit 143) without writing its access
+  list. It writes `access.txt` with CRLF line ends: strip them before editing lines. `bot_minplayers` bots persist
+  across map and mode changes and A2S reports them in the bots field. Workshop downloads work anonymously (the
+  install dir's `steamapps` must be writable by the game user). No `~/.steam/sdk64` link is needed.
 
 ## Releasing
 

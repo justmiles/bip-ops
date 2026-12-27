@@ -1,0 +1,4 @@
+# Steam Workshop items, rendered from QUAKELIVE_WORKSHOP on every start.
+{{ range (getenv "QUAKELIVE_WORKSHOP" "" | strings.ReplaceAll " " "" | strings.Split ",") -}}
+{{ if regexp.Match "^[0-9]+$" . }}{{ . }}
+{{ end }}{{ end -}}
