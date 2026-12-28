@@ -78,8 +78,14 @@ The world autosaves while it runs. On stop, `start.sh` sends `saveandexit 0` ove
 console (loopback only, a random password made at each start, never logged). The server
 saves every playfield and exits; an empty world takes about 2 seconds and the whole stop about
 6. The server and its playfield servers start with SIGTERM blocked and SIGHUP ignored, because
-a signal would kill them without a save. Give the container at least 25 seconds of stop grace
-(`S6_KILL_GRACETIME=25000`).
+a signal would kill them without a save. The catalog gives the container 15 seconds of stop grace
+(`S6_KILL_GRACETIME=15000`); the stop hook moves on once the log says `Done cleaning up`, so a
+stop takes about 17-20 seconds, under Nomad's 30 second limit (JUST-391).
+
+A stop in the first ~30 seconds after a start does not save. While a playfield server is still
+booting, Empyrion refuses `saveandexit` ("Cannot exit now because a new playfield server is
+currently starting"), so the hook keeps retrying until the grace runs out and the server is
+killed. Nothing is lost: the world has not changed since it loaded. This needs no fix.
 
 ## Metrics
 
