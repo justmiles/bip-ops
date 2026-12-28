@@ -253,6 +253,11 @@ Test exactly that, on the image the catalog pins:
    noterm wineserver (see the wineserver lesson below).
 5. A world that changes only with a player (No One Survived, Icarus without a prospect, The Forest)
    cannot prove a save; say so instead of guessing.
+6. Pass the env the platform passes: every HCL `system_env_var`, each `env_var` default, and
+   for each `port` block with `env = "X"`, `X=<internal>`. Without the port vars an a2s or rcon
+   game never reports `server_ready`. Even with them, HL2DM (and probably other srcds games)
+   never reports it: srcds binds the container IP, and svc-metrics queries 127.0.0.1 unless the
+   game's yaml sets `a2s.host` (JUST-396). Wait on a game log line instead.
 
 ### Lessons From Shipped Games
 
