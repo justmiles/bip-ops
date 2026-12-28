@@ -65,6 +65,12 @@ PLATFORM_TYPE="linux"
 if [ "${USE_WINE}" == "true" ]; then
   PLATFORM_TYPE="windows"
 fi
+# Optional override: some apps ship their Linux server only inside the
+# Windows depot (Myth of Empires: LinuxPrivateServer/ in app 1794810).
+STEAM_PLATFORM=$(yq -r '.steamplatform // ""' "/gameservers/$BIPOPS_GAMESERVER/.bip-ops.yaml")
+if [ -n "${STEAM_PLATFORM}" ]; then
+  PLATFORM_TYPE="${STEAM_PLATFORM}"
+fi
 
 CURRENT_OWNER=$(stat -c "%U" /game)
 

@@ -1,0 +1,35 @@
+game: "Myth of Empires"
+# Native Linux server: the Windows-only dedicated server app ships a complete
+# Linux build in LinuxPrivateServer/ (UE 4.27, verified 2026-12-28 on build
+# 27622012, GameVersion STEAM_Server_1_130_0, the same build as the client).
+usewine: false
+usex: false
+# The app lists only Windows, so the Linux build comes with the Windows depot
+# (anonymous SteamCMD, ~8.3 GB installed). The game is app 1371580.
+steamid: 1794810
+steamplatform: windows
+# The world (World/<map>_<ServerId>.sav2 plus .bak2) and player saves. The
+# server writes each save to a temporary file and renames it, so a copy taken
+# while it runs is always a whole save.
+backupdir: /game/LinuxPrivateServer/MOE/Saved/SaveGames
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. A2S answers on the query
+  # port but always reports 0/0 slots with nobody on, so a player count from it
+  # is unproven, and a count that stays at 0 would let idle shutoff stop a busy
+  # server. The ready pattern still drives the boot phase (svc-metrics
+  # ready-only mode), without server_ready, so idle shutoff stays off.
+  strategy: none
+  interval: 30s
+  # Not polled (strategy none): used by `svc-metrics rcon SaveWorld` in
+  # start.sh's stop hook. The console (the game's "shutdown service") listens on
+  # 127.0.0.1 only, with a random key made at every launch.
+  rcon:
+    port_env: MOE_RCON_PORT
+    port: 13888
+    password_file: /home/bipops/.bipops-moe-rcon
+  ready:
+    # Logged when the first dungeon (FuBen) level has loaded, about 36 s after
+    # "SERVER_STATE_OPENED": between the two the game thread stalls for ~33 s
+    # and no client could join. Seen on every boot (6 of 6).
+    log_pattern: "LogSG: LoadFuBenData, load level succeed"

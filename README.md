@@ -97,6 +97,7 @@ Currently, BipOps supports the following games:
 - [**Night of the Dead**](./gameservers/nightofthedead/README.md)
 - [**Longvinter**](./gameservers/longvinter/README.md)
 - [**Miscreated**](./gameservers/miscreated/README.md)
+- [**Myth of Empires**](./gameservers/mythofempires/README.md)
 
 Each game has its own configuration and management scripts.
 

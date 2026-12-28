@@ -60,6 +60,9 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
    - **steambranch** (optional): Steam beta branch to install (`-beta <branch>`, e.g. `linuxbranch` for
      HumanitZ). The start-time update check compares the installed buildid with this branch's buildid
      (before JUST-100 it compared with `public`, so every start of a beta-branch game re-ran a full update).
+   - **steamplatform** (optional): force SteamCMD's platform (`windows` or `linux`) instead of deriving it
+     from `usewine`. For apps that list only Windows but ship a native Linux server in their depot
+     (Myth of Empires: `LinuxPrivateServer/`). Run `ls` on a Windows install before reaching for Wine.
    - **backupdir**: Absolute path inside the container where game saves/data live (rsnapshot backs this up)
    - **backupexcludes** (optional): list of unanchored rsync patterns under `backupdir` to keep out of
      snapshots, e.g. `SpudCache/` (see `gameservers/dragonwilds`). Restore leaves those paths in place.
@@ -720,6 +723,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   the server logs on to Steam before the level load and A2S answers while the map still loads, so A2S is not the
   ready signal there. `sv_maxuptime` (0.5-24 h) restarts end the process (it tries a `restart.bat` the install
   lacks): start.sh relaunches.
+- **A "Windows only" app can ship a native Linux server** (Myth of Empires 1794810, JUST-65): its Windows
+  depot holds `LinuxPrivateServer/` with a complete UE4 Linux server (`MOE/Binaries/Linux/MOEServer`; the
+  shipped `MOEServer.sh` names a `-Linux-Shipping` binary that does not exist). It runs without Wine,
+  binds 5-digit ports fine, and registers with Steam itself (no `-OutAddress`). SIGTERM tears it down
+  in ~13 s without saving; the console (`-bStartShutDownServiceInPrivateServer`, Source RCON, key =
+  password) `SaveWorld` saves in 0.2 s (temp file + rename). `-SteamServerName=` sets the A2S name
+  (`-SessionName` alone leaves the Steam id there). A2S reports 0/0 slots with nobody on. The boot
+  stalls ~33 s after `SERVER_STATE_OPENED`; ready is the first `LoadFuBenData, load level succeed`.
+  It needs ~13 GB with nobody on.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
