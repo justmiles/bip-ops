@@ -95,6 +95,7 @@ Currently, BipOps supports the following games:
 - [**PixARK**](./gameservers/pixark/README.md)
 - [**The Front**](./gameservers/thefront/README.md)
 - [**Night of the Dead**](./gameservers/nightofthedead/README.md)
+- [**Longvinter**](./gameservers/longvinter/README.md)
 
 Each game has its own configuration and management scripts.
 

@@ -1,0 +1,31 @@
+game: "Longvinter"
+usewine: false
+usex: false
+# Longvinter Dedicated Server (native Linux UE5, anonymous SteamCMD, ~1.8 GB,
+# verified 2026-12-28: the full server, build 27736251, EOS ProductVersion
+# 1.0.4, updated on Steam the same day as the client app 1635450). The
+# developer's old GitHub download (Uuvana-Studios/longvinter-linux-server) is
+# deprecated in favour of this app.
+steamid: 1639880
+# start.sh passes -UserDir=/game/longvinter: Saved/SaveGames holds the world
+# (placeables, chests, homes, players, server meta files). Config is rewritten
+# at every start; logs and the EOS cache stay out of the snapshots.
+backupdir: /game/longvinter
+backupexcludes:
+  - Logs/
+  - PersistentDownloadDir/
+  - Intermediate/
+configs: {}
+metrics:
+  # strategy: none until a real client has joined: the server answers no
+  # query (nothing binds the old query ports; it lists through EOS) and no
+  # join line has been seen yet. With strategy none the ready pattern still
+  # drives the boot phase (svc-metrics ready-only mode), without
+  # server_ready, so idle shutoff stays off.
+  strategy: none
+  interval: 30s
+  ready:
+    # Logged once the map is loaded and the EOS session is created and
+    # started (the server is listed and joinable from then on), ~20 s after
+    # launch on a warm disk.
+    log_pattern: "GI_AdvancedSessions_C_[0-9]+\\] Session started succesfully"

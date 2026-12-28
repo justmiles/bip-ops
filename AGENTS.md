@@ -689,6 +689,16 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `SaveGames/` after 30+ minutes with a 5-minute autosave), so no stop save could be proven
   without a player. `Players Num : N` is logged every 10 minutes (seen only at 0). stdout is
   block-buffered: follow `LF/Saved/Logs/LF.log` (CRLF line ends).
+- **Longvinter (`gameservers/longvinter`)**: anonymous native Linux app 1639880 (1.8 GB, UE5, EOS listing with
+  the developer's client id/secret shipped in the install's `Saved/Config/LinuxServer/Engine.ini`). The depot
+  ships its own `Longvinter/Saved/` with stale 2022 `SaveGames/*.sav`, which `validate` restores at every
+  start: run with `-UserDir=/game/longvinter` and copy `Engine.ini` there. It binds only the UDP game port
+  (`-Port`); no query port, no console, no RCON. SIGTERM and SIGINT exit in ~3 s **without saving**, so the
+  stop loss is the autosave interval (`SavingInterval` in seconds in the `gm_longvinter` section, default 300;
+  start.sh sets 120). The stock `Game.ini.default` key `Tag=` is ignored: the key is `ServerTag`. The server
+  writes the settings it loaded to `Saved/SaveGames/ServerSettings-Backup.sav` (GVAS; `strings` shows them,
+  ints via `od`): the best read-back without a client. libcurl floods the log with `libcurl info message
+  cache` lines for each web call: start.sh filters them.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
