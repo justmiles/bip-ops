@@ -1,0 +1,32 @@
+game: "Miscreated"
+usewine: true
+usex: false  # headless; start.sh runs GE-Proton's Wine itself
+# Miscreated Dedicated Server (Windows only, CryEngine, anonymous SteamCMD,
+# ~4.3 GB, verified 2026-12-28: the full server, version 1.0.1.2043, build
+# 24440351, the same version as the client). The game is app 299740.
+steamid: 302200
+# The world is one SQLite file, /game/miscreated.db, which the server writes
+# under Wine while it runs. start.sh keeps a verified copy (integrity-checked,
+# taken only when the files did not change during the copy) in bipops-save/
+# every minute and after the server exits; the snapshots hold that copy. A
+# restored copy becomes the live world at the next launch (see start.sh).
+backupdir: /game/bipops-save
+configs: {}
+metrics:
+  # strategy: none until a real client has joined (svc-metrics ready-only
+  # mode: phase from the ready line, no server_ready, so idle shutoff stays
+  # off). The Steam query port (game port + 2) answers A2S, but a count that
+  # was only ever seen at 0 could let idle shutoff stop a busy server. Once a
+  # join shows "Players: 1/N" in A2S, switch to:
+  #   strategy: a2s
+  #   a2s: { query_port_env: MISCREATED_QUERY_PORT, port: 64092 }
+  # A2S cannot be the ready signal either: when the server logs on to Steam
+  # before the level load (some boots), A2S answers while the map is still
+  # loading.
+  strategy: none
+  interval: 30s
+  ready:
+    # Logged when the level is loaded and the saved bases are restored, the
+    # last step of the boot (right after the VoIP server starts), on every
+    # boot seen (5 of 5; 40 s to 2 min after launch on a warm disk).
+    log_pattern: 'CPersistentStructureManager::LoadPersistentStructures'

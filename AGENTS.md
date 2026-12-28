@@ -107,6 +107,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `theforest` | ✓ | ✓ | Wine + GUI | Simplest example, single config file |
 | `enshrouded` | ✓ (GE-Proton) | ✓ | Wine + GUI | Opt-in GE-Proton Wine for CPU perf; lsteamclient disabled for headless Steamworks |
 | `nightofthedead` | ✓ | private Xvfb | Wine + console | Console Ctrl+C stop (needs a display for the console), INI rebuilt from the stock file |
+| `miscreated` | ✓ (GE-Proton) | ✗ | Wine + SQLite world | `WINE_CPU_TOPOLOGY` for a >64-CPU host, safe copies of a live SQLite world, self-restart loop |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -699,6 +700,26 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   writes the settings it loaded to `Saved/SaveGames/ServerSettings-Backup.sav` (GVAS; `strings` shows them,
   ints via `od`): the best read-back without a client. libcurl floods the log with `libcurl info message
   cache` lines for each web call: start.sh filters them.
+- **Wine reports every host CPU, and some engines break above 64** (Miscreated, JUST-111): distro Wine 9.0 and
+  GE-Proton 9-27 both crashed at boot (`Unhandled page fault on read access to 0000000000000037`, a corrupted
+  heap in `RtlAllocateHeap` called from `CrySystem.dll`, right after `CryAction.dll` loads) on the 72-CPU host
+  (Wine: "only 64 supported"). `--cpuset-cpus` does not help: Wine reads the topology from `/sys`. GE-Proton's
+  Wine takes `WINE_CPU_TOPOLOGY=N:cpu,cpu,...`; distro Wine ignores it. Get a backtrace of a boot crash with
+  `( printf 'set $BreakOnFirstChance=0\ncont\n'; sleep 60; printf 'bt\ninfo share\nquit\n' ) | winedbg <exe> <args>`:
+  `winedbg --auto` hangs when the crash holds the heap lock.
+- **Miscreated (`gameservers/miscreated`)**: anonymous app 302200 (4.3 GB, CryEngine, GE-Proton Wine with
+  `WINE_CPU_TOPOLOGY` from the container's CPU quota, headless). Ports follow `-sv_port`: +2 Steam query, +3 VoIP
+  (UDP), +4 remote console (TCP, HTTP XML-RPC `/rpc2`, md5 challenge login; accepts an EMPTY password, so start.sh
+  sets a random one per launch). Settings go in `hosting.cfg` and read back over the console (`<cvar>` prints
+  `<cvar> = <value>`); `sv_motd` and `wm_disable` are locked on this build. A console Ctrl+C is ignored (with a
+  console window too), the console refuses `shutdown`, and `do_shutdown` saves only after 75 s, so a stop ends the
+  process: the world is SQLite (`miscreated.db`, rollback journal, committed every few minutes), so the last
+  commit survives. Never open a live SQLite file a Wine server writes from Linux: Wine's file locks are invisible
+  to Linux SQLite, which can even roll back a journal the server is still writing. start.sh copies db + journal
+  when neither changed during the copy, integrity-checks the copy and keeps it in the backupdir. On some boots
+  the server logs on to Steam before the level load and A2S answers while the map still loads, so A2S is not the
+  ready signal there. `sv_maxuptime` (0.5-24 h) restarts end the process (it tries a `restart.bat` the install
+  lacks): start.sh relaunches.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
