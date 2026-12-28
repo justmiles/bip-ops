@@ -1,0 +1,35 @@
+game: "The Front"
+usewine: false
+usex: false
+# The Front Linux Dedicated Server (native UE4, anonymous SteamCMD, ~3.2 GB,
+# verified 2026-12-28: the full server, version 1.5.10, same as the Windows
+# server app 2612550). The game client is app 2285150; the server's
+# steam_appid.txt already names it.
+steamid: 2334200
+# start.sh passes -UserDir=/game/thefront: Saved/GameStates holds the world
+# (Worlds/*.sav, ConstructData.sav, GuildData.sav, Players/, Accounts/).
+# The server also keeps its own copies (Saved/GameStates_<date>_<hour>/, a few
+# per day) and logs: both stay out of the snapshots.
+backupdir: /game/thefront
+backupexcludes:
+  - Logs/
+  - GameStates_*/
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The query port answers A2S
+  # ("Players: 0/200", the reply always says 200 whatever MaxPlayers is) but
+  # no join has been seen yet. A count that wrongly stays at 0 would let idle
+  # shutoff stop a populated server; with strategy none the ready pattern
+  # still drives the boot phase (svc-metrics ready-only mode), without
+  # server_ready, so idle shutoff stays off. Once a join shows in A2S, switch
+  # to strategy: a2s.
+  strategy: none
+  interval: 30s
+  a2s:
+    query_port_env: THEFRONT_QUERY_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    # Logged when the server registers its session with Steam, the last boot
+    # step (~60 s after launch): the map is loaded, the game and beacon ports
+    # listen and A2S answers from then on.
+    log_pattern: "LogOnlineSession: .*STEAM: "

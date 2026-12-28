@@ -653,6 +653,19 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   then the Wine process lingers 20+ s: the stop hook moves on at that line. The log writes ~20 `CheckSaveLayer`
   lines per second during saves; `start.sh` filters them. XP/taming/harvest/difficulty/day speed cannot be read
   back without a client (no log line, RCON getter or A2S rule), so they are not offered.
+- **A UE server can crash only because its root folder is `/game`** (The Front, JUST-105): installed by
+  update-game into `/game`, it died on every boot while loading the map (`Could not find SuperStruct
+  BP_GameMode_Game_C ...`, after several `Couldn't find file for package` errors), while byte-identical
+  files (md5 of every file) in `/game/linux` booted every time. UE probably confuses the real path `/game`
+  with its `/Game` content root. `gameservers/thefront/start.sh` hardlinks `ProjectWar/` and `Engine/` into
+  `/game/.server-root` at each start (`cp -al`, no extra disk) and runs from there. Suspect this for any
+  native UE server that crashes in asset loading only under `/game`.
+- **The Front (`gameservers/thefront`)**: native Linux app 2334200 (3.2 GB, anonymous, same 1.5.10 build as the
+  Windows app 2612550). Settings are command-line flags only (an ini-only `ServerConfig.ini` applied nothing).
+  A2S_RULES on the query port shows `ServerName_s`, `FServerInfoData_HasPWD_b`, `GameMode_s` (stays `PVP`
+  for `-ServerFightModeType` 0 and 1) and `BeaconPort_i`; A2S always says 200 slots. SIGTERM saves and exits
+  in ~3 s; a second TERM during the save cut the log before `save game completed`, so `start.sh` does not
+  forward one. It block-buffers stdout on a pipe: follow `Saved/Logs/ProjectWar.log` instead.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

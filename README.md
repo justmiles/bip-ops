@@ -93,6 +93,7 @@ Currently, BipOps supports the following games:
 - [**Empyrion: Galactic Survival**](./gameservers/empyrion/README.md)
 - [**The Lord of the Rings: Return to Moria**](./gameservers/returntomoria/README.md)
 - [**PixARK**](./gameservers/pixark/README.md)
+- [**The Front**](./gameservers/thefront/README.md)
 
 Each game has its own configuration and management scripts.
 
