@@ -180,3 +180,81 @@ func TestA2SExcludeBotsConfig(t *testing.T) {
 		t.Error("excludeBots = false, want true from a2s.exclude_bots")
 	}
 }
+
+// serveA2S answers every A2S_INFO sent to addr with the squad44 reply until
+// the test ends, and returns the bound port.
+func serveA2S(t *testing.T, addr string) int {
+	t.Helper()
+	conn, err := net.ListenPacket("udp4", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	reply, _ := hex.DecodeString(squad44A2SInfo)
+	go func() {
+		buf := make([]byte, 1400)
+		for {
+			_, from, err := conn.ReadFrom(buf)
+			if err != nil {
+				return
+			}
+			_, _ = conn.WriteTo(reply, from)
+		}
+	}()
+	return conn.LocalAddr().(*net.UDPAddr).Port
+}
+
+// With no host set, a server bound only to the container address (srcds) is
+// found after 127.0.0.1 fails, and later polls ask the container address first.
+func TestA2SDefaultHostFallsBackToContainer(t *testing.T) {
+	ip, err := containerIPv4()
+	if err != nil {
+		t.Skip("no non-loopback IPv4 here:", err)
+	}
+	s := &a2sStrategy{port: serveA2S(t, ip+":0")}
+	for i := 0; i < 2; i++ {
+		sample, err := s.Collect()
+		if err != nil {
+			t.Fatalf("poll %d: %v", i, err)
+		}
+		if !sample.ServerReady || sample.ActivePlayerCount != 0 {
+			t.Errorf("poll %d: sample = %+v, want ready with 0 players", i, sample)
+		}
+		if s.answered != "container" {
+			t.Errorf("poll %d: answered = %q, want container", i, s.answered)
+		}
+	}
+	if o := s.hostOrder(); o[0] != "container" {
+		t.Errorf("host order = %v, want container first", o)
+	}
+}
+
+// With no host set, a server bound only to 127.0.0.1 still answers.
+func TestA2SDefaultHostLoopback(t *testing.T) {
+	s := &a2sStrategy{port: serveA2S(t, "127.0.0.1:0")}
+	sample, err := s.Collect()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sample.ServerReady || s.answered != "loopback" {
+		t.Errorf("sample = %+v answered = %q, want ready via loopback", sample, s.answered)
+	}
+}
+
+// An explicit host is the only address tried.
+func TestA2SExplicitHostOnly(t *testing.T) {
+	for _, h := range []string{"loopback", "container"} {
+		s := &a2sStrategy{host: h}
+		if o := s.hostOrder(); len(o) != 1 || o[0] != h {
+			t.Errorf("host %s: order = %v, want only %s", h, o, h)
+		}
+	}
+	ip, err := containerIPv4()
+	if err != nil {
+		t.Skip("no non-loopback IPv4 here:", err)
+	}
+	s := &a2sStrategy{port: serveA2S(t, ip+":0"), host: "loopback"}
+	if _, err := s.Collect(); err == nil {
+		t.Error("loopback-only query reached a container-bound server")
+	}
+}

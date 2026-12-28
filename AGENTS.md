@@ -169,7 +169,7 @@ Pick exactly one strategy sub-block:
 | Strategy | Sub-block | Keys | Use when |
 |----------|-----------|------|----------|
 | `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers) or `count_regex` (first capture group is the count, e.g. `(\d+) players online`), `port_env` + `port` fallback (default `25575`), `password_env` + `password` fallback, `password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame) | The game exposes RCON |
-| `a2s` | `a2s:` | `query_port_env` + `port` fallback (default `27015`), `host` (`loopback` default, or `container` for the container's own IPv4: Left 4 Dead ignores A2S from 127.0.0.1), `exclude_bots` (report players minus the reply.s bot count; Condition Zero lists its bots as players) | Steam/Source game with an A2S query port |
+| `a2s` | `a2s:` | `query_port_env` + `port` fallback (default `27015`), `host` (default: 127.0.0.1, then the container's own IPv4, since srcds games ignore A2S sent from 127.0.0.1; `loopback` or `container` pins one: Left 4 Dead ignores A2S from 127.0.0.1), `exclude_bots` (report players minus the reply's bot count; Condition Zero, CS2, CS:S and Fistful of Frags list their bots as players, TF2 its SourceTV) | Steam/Source game with an A2S query port |
 | `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`), `count_pattern` (first capture group of the latest matching line is the count; overrides join/leave, e.g. `gameservers/cryofall`) | No RCON/A2S — tail the log for join/leave events or a periodic online count |
 | `http` | `http:` | `players_field` (required, numeric top-level JSON field), `port_env`, `port` (default `8080`), `path` (default `/`) | The game serves a local JSON status endpoint. A 200 with the field also marks the server ready |
 
@@ -255,9 +255,9 @@ Test exactly that, on the image the catalog pins:
    cannot prove a save; say so instead of guessing.
 6. Pass the env the platform passes: every HCL `system_env_var`, each `env_var` default, and
    for each `port` block with `env = "X"`, `X=<internal>`. Without the port vars an a2s or rcon
-   game never reports `server_ready`. Even with them, HL2DM (and probably other srcds games)
-   never reports it: srcds binds the container IP, and svc-metrics queries 127.0.0.1 unless the
-   game's yaml sets `a2s.host` (JUST-396). Wait on a game log line instead.
+   game never reports `server_ready`. With them, srcds games (HL2DM, CS2...) report it too:
+   srcds binds 0.0.0.0 but ignores A2S sent from 127.0.0.1, so svc-metrics falls back to the
+   container IP (JUST-398; before it they never reported ready, so an idle server never stopped).
 
 ### Lessons From Shipped Games
 

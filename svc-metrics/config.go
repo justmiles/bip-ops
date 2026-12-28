@@ -74,9 +74,10 @@ type A2SConfig struct {
 	QueryPortEnv string `yaml:"query_port_env"`
 	// Port is the fallback when query_port_env is unset or empty (default 27015).
 	Port int `yaml:"port"`
-	// Host picks the address queried: "" or "loopback" = 127.0.0.1, "container" =
-	// the container's own IPv4. Left 4 Dead binds 0.0.0.0 but never answers A2S
-	// sent from 127.0.0.1.
+	// Host picks the address queried: "" (default) tries 127.0.0.1 and then the
+	// container's own IPv4 (srcds ignores A2S sent from 127.0.0.1), "loopback"
+	// only 127.0.0.1, "container" only the container's IPv4 (Left 4 Dead binds
+	// 0.0.0.0 but never answers A2S sent from 127.0.0.1).
 	Host string `yaml:"host"`
 	// ExcludeBots subtracts the bot count of the A2S_INFO reply from its player
 	// count (Condition Zero lists its official bots as players, so a server with

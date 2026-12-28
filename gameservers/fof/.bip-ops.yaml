@@ -13,3 +13,5 @@ metrics:
   interval: 30s
   a2s:
     query_port_env: FOF_PORT
+    # Backfill bots are in the reply's bot count; report humans only.
+    exclude_bots: true

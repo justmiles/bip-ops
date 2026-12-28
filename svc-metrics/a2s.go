@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net"
+	"strings"
 	"time"
 )
 
@@ -12,6 +14,7 @@ var a2sQuery = []byte{0xFF, 0xFF, 0xFF, 0xFF, 0x54, 'S', 'o', 'u', 'r', 'c', 'e'
 type a2sStrategy struct {
 	port        int
 	host        string // "", "loopback" or "container" (see A2SConfig.Host)
+	answered    string // "loopback" or "container": the address that last answered
 	excludeBots bool   // report players minus bots (see A2SConfig.ExcludeBots)
 	ready       *ReadyConfig
 	serverReady bool
@@ -24,14 +27,52 @@ func newA2SStrategy(port int, ready *ReadyConfig) Strategy {
 func (s *a2sStrategy) Name() string { return "a2s" }
 
 func (s *a2sStrategy) Collect() (Sample, error) {
-	host := "127.0.0.1"
-	if s.host == "container" {
-		ip, err := containerIPv4()
+	var errs []string
+	for _, h := range s.hostOrder() {
+		host, err := s.resolveHost(h)
 		if err != nil {
-			return Sample{}, fmt.Errorf("a2s host: %w", err)
+			errs = append(errs, err.Error())
+			continue
 		}
-		host = ip
+		sample, err := s.query(host)
+		if err != nil {
+			errs = append(errs, fmt.Sprintf("%s: %v", h, err))
+			continue
+		}
+		s.answered = h
+		return sample, nil
 	}
+	return Sample{}, errors.New(strings.Join(errs, "; "))
+}
+
+// hostOrder lists the addresses to try. An explicit host is the only one tried.
+// The default tries 127.0.0.1 first and then the container's own IPv4, since
+// srcds (HL2DM, Left 4 Dead...) binds 0.0.0.0 but ignores A2S sent from
+// 127.0.0.1. The address that answered last is tried first.
+func (s *a2sStrategy) hostOrder() []string {
+	switch s.host {
+	case "loopback", "container":
+		return []string{s.host}
+	}
+	if s.answered == "container" {
+		return []string{"container", "loopback"}
+	}
+	return []string{"loopback", "container"}
+}
+
+func (s *a2sStrategy) resolveHost(h string) (string, error) {
+	if h != "container" {
+		return "127.0.0.1", nil
+	}
+	ip, err := containerIPv4()
+	if err != nil {
+		return "", fmt.Errorf("a2s host: %w", err)
+	}
+	return ip, nil
+}
+
+// query sends A2S_INFO to host and returns the sample of its reply.
+func (s *a2sStrategy) query(host string) (Sample, error) {
 	addr := net.JoinHostPort(host, fmt.Sprint(s.port))
 	conn, err := net.DialTimeout("udp", addr, 5*time.Second)
 	if err != nil {
