@@ -106,6 +106,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `subsistence` | ✓ | ✓ | Wine + GUI | Log file monitoring in background, minimal config |
 | `theforest` | ✓ | ✓ | Wine + GUI | Simplest example, single config file |
 | `enshrouded` | ✓ (GE-Proton) | ✓ | Wine + GUI | Opt-in GE-Proton Wine for CPU perf; lsteamclient disabled for headless Steamworks |
+| `nightofthedead` | ✓ | private Xvfb | Wine + console | Console Ctrl+C stop (needs a display for the console), INI rebuilt from the stock file |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -666,6 +667,28 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   for `-ServerFightModeType` 0 and 1) and `BeaconPort_i`; A2S always says 200 slots. SIGTERM saves and exits
   in ~3 s; a second TERM during the save cut the log before `save game completed`, so `start.sh` does not
   forward one. It block-buffers stdout on a pipe: follow `Saved/Logs/ProjectWar.log` instead.
+- **A Wine server only gets console Ctrl+C when Wine gave it a console, and Wine does that only with a
+  display** (Night of the Dead, UE5): headless, `kill -INT <game pid>` killed the server at once (no
+  shutdown lines, log not closed); with a private Xvfb the same SIGINT logs `Engine exit requested
+  (reason: ConsoleCtrl RequestExit)` and closes the log in ~2 s. The server itself runs fine headless.
+  A UE5 shipping console ignores typed commands (no `Cmd:` line, nothing runs), so winecon cannot
+  type a save there.
+- **A Windows server's Steam game server API may need `steamclient64.dll`, `tier0_s64.dll` and
+  `vstdlib_s64.dll` next to its exe** (Night of the Dead ships them only in the install root, and
+  any one missing gives "Steam Dedicated Server API failed to initialize", `[AppId: 0]`). With the
+  three copies, `SteamAppId` in the environment is enough (no `steam_appid.txt`). A leftover file
+  from an earlier test can make Steam init look fixed: test on a fresh volume.
+- **Night of the Dead (`gameservers/nightofthedead`)**: anonymous app 1420710 (7.3 GB, UE5, distro
+  Wine), lists through EOS (Redpoint), not Steam: the query port binds but never answers A2S. The
+  game reads `LF/Saved/Config/ServerSettings.ini`, which the stock `StartServer.bat` overwrites from
+  the root `ServerSettings.ini` at every start; `start.sh` does the same and sets its keys. At boot
+  the server logs every `[GameSettings/*]` value it applies (`ApplyGameSettings ... NoWave : 1.0`),
+  but prints the Custom-only values under every Difficulty preset, so the preset's effect cannot be
+  read from the log (not offered). Name, passwords and slots never reach the log, even with
+  VeryVerbose EOS logging. An empty server barely ticks and writes no save at all (no
+  `SaveGames/` after 30+ minutes with a 5-minute autosave), so no stop save could be proven
+  without a player. `Players Num : N` is logged every 10 minutes (seen only at 0). stdout is
+  block-buffered: follow `LF/Saved/Logs/LF.log` (CRLF line ends).
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

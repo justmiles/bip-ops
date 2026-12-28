@@ -94,6 +94,7 @@ Currently, BipOps supports the following games:
 - [**The Lord of the Rings: Return to Moria**](./gameservers/returntomoria/README.md)
 - [**PixARK**](./gameservers/pixark/README.md)
 - [**The Front**](./gameservers/thefront/README.md)
+- [**Night of the Dead**](./gameservers/nightofthedead/README.md)
 
 Each game has its own configuration and management scripts.
 

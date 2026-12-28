@@ -1,0 +1,34 @@
+game: "Night of the Dead"
+usewine: true
+usex: false  # start.sh runs its own Xvfb, only so Wine gives the server a console (Ctrl+C stop)
+# Night of the Dead Dedicated Server (Windows only, UE5, anonymous SteamCMD,
+# ~7.3 GB, verified 2026-12-28: the full server, build 20201504, EOS product
+# version v.1.2.0.0, updated the same day as the client). The game is app 1377380.
+steamid: 1420710
+# Saved/ holds the world (SaveGames/<SaveName>/), ServerSettings.ini (rebuilt
+# by start.sh at every start) and the engine's own config. Logs, the EOS cache
+# and crash dumps stay out of the snapshots.
+backupdir: /game/LF/Saved
+backupexcludes:
+  - Logs/
+  - PersistentDownloadDir/
+  - Crashes/
+# start.sh rebuilds LF/Saved/Config/ServerSettings.ini from the stock file the
+# install ships (as the game's own StartServer.bat does) and sets its keys.
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The server lists itself
+  # through Epic Online Services, not Steam: the Steam game server API starts
+  # but the query port never answers A2S. The log prints "Players Num : N"
+  # every 10 minutes ("Check All Players Sanctions"), but it has only been seen
+  # with 0 players. A count that wrongly stays at 0 would let idle shutoff stop
+  # a populated server; with strategy none the ready pattern still drives the
+  # boot phase (svc-metrics ready-only mode), without server_ready, so idle
+  # shutoff stays off. Once a join shows the count, switch to logregex with
+  # count_pattern: "Players Num : ([0-9]+)".
+  strategy: none
+  interval: 30s
+  ready:
+    # Logged once every map level is loaded and the dedicated session is
+    # created and listed with EOS (about 20 s after launch on a warm disk).
+    log_pattern: "\\] Start Session Complete"
