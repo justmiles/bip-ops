@@ -1,4 +1,4 @@
-`password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame), `password_file` (read at every login, wins over `password_env`; for a secret `start.sh` makes per launch, e.g. `gameservers/squad`) | The game exposes RCON |# BipOps - Agent Context
+# BipOps - Agent Context
 
 ## Project Overview
 
@@ -168,7 +168,7 @@ Pick exactly one strategy sub-block:
 
 | Strategy | Sub-block | Keys | Use when |
 |----------|-----------|------|----------|
-| `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers) or `count_regex` (first capture group is the count, e.g. `(\d+) players online`), `port_env` + `port` fallback (default `25575`), `password_env` + `password` fallback, `password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame) | The game exposes RCON |
+| `rcon` | `rcon:` | `command` (lists players), `players_regex` (match count = player count; match data rows, not headers) or `count_regex` (first capture group is the count, e.g. `(\d+) players online`), `port_env` + `port` fallback (default `25575`), `password_env` + `password` fallback, `password_prefix` (prepended at login, e.g. `admin:` for Frozen Flame), `password_file` (read at every login, wins over `password_env`; for a secret `start.sh` makes per launch, e.g. `gameservers/squad`) | The game exposes RCON |
 | `a2s` | `a2s:` | `query_port_env` + `port` fallback (default `27015`), `host` (default: 127.0.0.1, then the container's own IPv4, since srcds games ignore A2S sent from 127.0.0.1; `loopback` or `container` pins one: Left 4 Dead ignores A2S from 127.0.0.1), `exclude_bots` (report players minus the reply's bot count; Condition Zero, CS2, CS:S and Fistful of Frags list their bots as players, TF2 its SourceTV) | Steam/Source game with an A2S query port |
 | `logregex` | `logregex:` | `join_pattern`, `leave_pattern`, `log_file` (default `/var/log/gameserver/current`), `report_names` (default `false`), `count_pattern` (first capture group of the latest matching line is the count; overrides join/leave, e.g. `gameservers/cryofall`) | No RCON/A2S — tail the log for join/leave events or a periodic online count |
 | `http` | `http:` | `players_field` (required, numeric top-level JSON field), `port_env`, `port` (default `8080`), `path` (default `/`) | The game serves a local JSON status endpoint. A 200 with the field also marks the server ready |
@@ -296,6 +296,19 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   under `trap '' TERM`). Start them with TERM/INT *blocked* instead (perl `sigprocmask`, which
   survives exec), then save over RCON from the `start.sh` trap: `svc-metrics rcon <command>` sends
   one command using the game's `metrics.rcon` block. See `gameservers/frozenflame/start.sh`.
+  Once saved, end the server with SIGHUP (not blocked; Unreal treats it as a graceful exit,
+  ~2 s for HumanitZ) instead of a console shutdown that saves again (see `gameservers/humanitz`).
+- **Test the exact console command for a save, and check the reply, not the docs.** HumanitZ's README
+  and wikis list `SaveGame`, which is only the in-game chat command: over RCON it does nothing and
+  gets no reply (unknown commands are silent). The RCON command is `save`; it replies `Game saved!`
+  after the files are written. HumanitZ also does not open RCON with an empty password, so
+  `start.sh` makes a random one per launch (like Squad). Find a command by watching the save file
+  mtime, one command at a time, away from the game's autosave and boot-time saves.
+- **Servers that pad the login with extra packets.** HumanitZ answers the RCON login with two
+  `None` packets (RESPONSE_VALUE, then AUTH_RESPONSE, both id 1) and replies with id 0 or 1
+  whatever id the command used. Before JUST-399 svc-metrics took the second `None` as the reply,
+  so HumanitZ always read 0 players and never `server_ready`. svc-metrics now skips any
+  AUTH_RESPONSE or empty packet with the auth id. Check a new RCON game's raw packets.
 - **Never `set -x` before a launch that carries a secret** (password, RCON password, Steam GSLT):
   the trace goes to the server log and Loki. Launch through
   `/gameservers/_shared/run-masked.sh VAR... -- <cmd> <args>` instead. It prints the launch line and

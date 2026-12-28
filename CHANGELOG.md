@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- HumanitZ saves on stop (JUST-399): `start.sh` blocks TERM for the server, sends `save` over RCON on stop, waits for the `Game saved!` reply (up to grace - 4 s), then ends the server with SIGHUP. A stop used to lose everything since the last autosave (5 minutes by default). Without `HUMANITZ_RCON_PASS` the console now opens with a random password per launch (it stayed closed with an empty password).
+- svc-metrics RCON skips an AUTH_RESPONSE packet with a body after the login (HumanitZ sends `None`), which it took as the command reply: HumanitZ reported 0 players and never became ready.
+
 - A container stop saves the game before the stop backup (JUST-395). s6 forwards the stop to `bip-ops`, which stops the game, waits for it to exit (up to the game's `S6_KILL_GRACETIME`, default now 10000 ms), then backs up with the time left. The stop backup now holds the final save, and a stop no longer waits the full grace after the game has exited.
 - Backups go through `bip-backup` (rsnapshot `sync_first`): a backup cut off by the stop deadline leaves every snapshot intact.
 - `bip-stop-game` no longer TERMs ofelia, X or svc-metrics, so a restore no longer waits 60 s.

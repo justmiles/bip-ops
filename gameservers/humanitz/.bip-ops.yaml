@@ -10,12 +10,16 @@ metrics:
   strategy: rcon
   interval: 30s
   # HumanitZ speaks Valve/Source RCON over TCP (README: "any Valve-compatible RCON
-  # client"). RCON port + password are wired via HUMANITZ_RCON_PORT / HUMANITZ_RCON_PASS
-  # (config/GameServerSettings.ini -> RConPort / RCONPass). The `Players` command lists
+  # client"). The port comes from HUMANITZ_RCON_PORT (config/GameServerSettings.ini ->
+  # RConPort). start.sh writes the console password to password_file: HUMANITZ_RCON_PASS,
+  # or a random one per launch when that is empty (the console does not open with an
+  # empty password). start.sh also uses this block to send `save` on stop. The `Players` command lists
   # each connected player with their SteamID64; count data rows by that 17-digit token
   # (7656119...), which is absent from empty-list / header text, so an empty server reads 0.
   rcon:
     command: Players
     players_regex: '7656119[0-9]{10}'
     port_env: HUMANITZ_RCON_PORT
+    port: 8888  # same default as config/GameServerSettings.ini
+    password_file: /home/bipops/.bipops-rcon-secret
     password_env: HUMANITZ_RCON_PASS

@@ -27,7 +27,11 @@ docker run --rm -it --name bip-ops \
 | 27015 | UDP      | Steam query port  |
 | 8888  | TCP      | RCON              |
 
-> **Note:** RCON must be enabled (`HUMANITZ_RCON_ENABLED=true`) for server ping to display correctly in the server browser.
+> **Note:** RCON must be enabled (`HUMANITZ_RCON_ENABLED=true`) for server ping to display correctly in the server browser, for the player count, and for the save on stop.
+
+## Saving on Stop
+
+HumanitZ does not save when it gets SIGTERM, so `start.sh` starts the server with TERM blocked. On a stop it sends `save` over RCON, waits for the `Game saved!` reply (up to the stop grace minus 4 s, 6 s with the default 10000 ms), then ends the server with SIGHUP. A stop takes about 4 s. If RCON is off or does not answer, the server still stops in time, but without a save: everything since the last autosave (`HUMANITZ_SAVE_INTERVAL`, 300 s by default) is lost.
 
 ## Volume Mounts
 
@@ -51,7 +55,7 @@ docker run --rm -it --name bip-ops \
 | HUMANITZ_RESERVE_SLOTS | `0` | Reserved player slots (add NetIDs to `F_ReservedSlots.txt`) |
 | HUMANITZ_RCON_ENABLED | `true` | Enable RCON (recommended, needed for ping display) |
 | HUMANITZ_RCON_PORT | `8888` | RCON TCP port |
-| HUMANITZ_RCON_PASS | `""` | RCON password |
+| HUMANITZ_RCON_PASS | `""` | RCON password. Empty: a random password per launch (HumanitZ keeps RCON closed with an empty password); the save on stop and the player count use it |
 | HUMANITZ_NO_DEATH_FEEDBACK | `true` | Hide death notifications from non-admins |
 | HUMANITZ_NO_JOIN_FEEDBACK | `true` | Hide join/leave notifications from non-admins |
 | HUMANITZ_LIMITED_SPAWNS | `false` | Limit spawns to coast/spawn points only |
@@ -190,7 +194,7 @@ Common admin commands:
 - `/Shutdown <seconds>` — Shut down server with countdown
 - `/SuperAdmin` — Toggle fly/invisible mode
 - `/Spawn item_<Name>` — Spawn items
-- `/SaveGame` — Force save
+- `/SaveGame` — Force save (in-game only; over RCON use `save`)
 - `/god` — Toggle god mode
 - `/adminw` — Admin utility UI
 - `/weather <type>` — Change weather
@@ -200,6 +204,7 @@ Common admin commands:
 
 Connect to the RCON port (default: 8888/TCP) using any Valve-compatible RCON client.
 
+- `save` - Save the world now (replies `Game saved!` once written)
 - `info` — Get current world info
 - `Players` — List connected players
 - `kick <SteamID>` — Kick a player

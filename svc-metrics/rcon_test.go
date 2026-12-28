@@ -212,3 +212,40 @@ func TestRCONExecSpecAuthRejected(t *testing.T) {
 		t.Fatal("want an auth error")
 	}
 }
+
+// HumanitZ answers the login with two "None" packets (RESPONSE_VALUE, then
+// AUTH_RESPONSE, both id 1) and the command with id 0 or 1 whatever id it was
+// sent with. Before JUST-399 the second "None" was taken as the reply, so the
+// player count always read 0 and the stop save reply was never seen.
+func TestRCONExecSkipsHumanitZAuthPackets(t *testing.T) {
+	for _, replyID := range []int32{0, 1} {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { ln.Close() })
+		go func() {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			if _, _, err := rconRecv(conn); err != nil {
+				return
+			}
+			writePacket(conn, 1, 0, "None")
+			writePacket(conn, 1, 2, "None")
+			if _, _, err := rconRecv(conn); err != nil {
+				return
+			}
+			writePacket(conn, replyID, 0, "Game saved!")
+		}()
+		body, err := rconExec(ln.Addr().(*net.TCPAddr).Port, "pw", "save")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if body != "Game saved!" {
+			t.Errorf("reply id %d: body = %q", replyID, body)
+		}
+	}
+}

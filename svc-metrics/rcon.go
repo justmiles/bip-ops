@@ -15,6 +15,9 @@ const (
 	rconTypeAuth    = 3
 	rconTypeCommand = 2
 	rconTypeResp    = 0
+	// rconTypeAuthResp is SERVERDATA_AUTH_RESPONSE; it shares its number with
+	// SERVERDATA_EXECCOMMAND, which only clients send.
+	rconTypeAuthResp = 2
 )
 
 type rconStrategy struct {
@@ -90,18 +93,20 @@ func rconExec(port int, password, command string) (string, error) {
 	}
 	// Servers that follow the Valve spec (Squad) answer the login with an empty
 	// RESPONSE_VALUE and then the AUTH_RESPONSE, so the auth read above took the
-	// empty packet and the auth reply is still queued. Skip empty packets that
-	// carry the auth id; an id of -1 there is a rejected login. Any other packet
-	// is the reply (some servers do not echo the command id).
+	// first packet and the auth reply is still queued. HumanitZ does the same
+	// with "None" as the body of both. Skip an AUTH_RESPONSE and an empty packet
+	// that carry the auth id; an id of -1 there is a rejected login. Any other
+	// packet is the reply (some servers do not echo the command id: HumanitZ
+	// answers with id 0 or 1).
 	for i := 0; i < 3; i++ {
-		id, body, err := rconRecv(conn)
+		id, typ, body, err := rconRecvPacket(conn)
 		if err != nil {
 			return "", fmt.Errorf("rcon cmd recv: %w", err)
 		}
 		if int32(id) == -1 {
 			return "", fmt.Errorf("rcon auth rejected")
 		}
-		if id == 1 && body == "" {
+		if id == 1 && (body == "" || typ == rconTypeAuthResp) {
 			continue
 		}
 		return body, nil
@@ -154,6 +159,12 @@ func rconSend(conn net.Conn, id, typ int, body string) error {
 }
 
 func rconRecv(conn net.Conn) (id int, body string, err error) {
+	id, _, body, err = rconRecvPacket(conn)
+	return
+}
+
+// rconRecvPacket reads one packet and also returns its type.
+func rconRecvPacket(conn net.Conn) (id, typ int, body string, err error) {
 	var size int32
 	if err = binary.Read(conn, binary.LittleEndian, &size); err != nil {
 		return
@@ -168,6 +179,7 @@ func rconRecv(conn net.Conn) (id int, body string, err error) {
 	}
 	idRaw := binary.LittleEndian.Uint32(data[0:4])
 	id = int(idRaw)
+	typ = int(int32(binary.LittleEndian.Uint32(data[4:8])))
 	body = string(bytes.TrimRight(data[8:], "\x00"))
 	return
 }
