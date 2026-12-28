@@ -1,0 +1,25 @@
+game: "Chivalry: Medieval Warfare"
+usewine: false
+usex: false
+# Chivalry: Medieval Warfare Dedicated Server, Steam app 220070: native 32-bit
+# Linux UE3 (UDK), anonymous, about 1.3 GB. Clients use app 219640.
+steamid: 220070
+# Matches are not saved. What must survive is the server's config folder
+# (-configsubdir=bipops with -nohomedir): PCServer-UDKGame.ini holds the
+# settings and the bans the server writes (BannedIDs), next to the other
+# ini files it generates there.
+backupdir: /game/UDKGame/Config/bipops
+# No configs: start.sh merges the managed keys into PCServer-UDKGame.ini in
+# place (ini-merge.py), because the server writes its own keys to that file.
+configs: {}
+metrics:
+  # The server writes no log file on Linux, so readiness comes from the Steam
+  # query port: A2S answers once the map is loaded and the server is listed.
+  # Tested 2026-12-28: A2S answers on 127.0.0.1 and the container IP, with the
+  # real player count; bots would be reported in the bots field.
+  strategy: a2s
+  interval: 30s
+  a2s:
+    query_port_env: CHIVALRY_QUERY_PORT
+    port: 7779  # same fallback as start.sh
+    exclude_bots: true

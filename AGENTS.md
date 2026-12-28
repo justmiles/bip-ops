@@ -532,6 +532,19 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   boots with no map (only the `map <levelname>` usage line): `start.sh` loads such a name with a console `map` queued
   in the FIFO. The mapcycle handles the dash name, but after manual `changelevel` jumps the game picked other next maps
   (history-based, unexplained): test rotation from a fresh start and read `mp_nextmap_cycle` on the console.
+- **Chivalry: Medieval Warfare (`gameservers/chivalry`, app 220070, 32-bit UE3/UDK)**: the server needs
+  `steam_appid.txt` (219640) next to its binary or it never logs on to Steam nor binds the query port (game port
+  only, never listed), plus SteamCMD's `linux32/steamclient.so` on `LD_LIBRARY_PATH`. Without `-nohomedir` its
+  `-configsubdir` folder goes to `~/.local/share/TornBanner/Chivalry` (lost on restart). Let the server generate
+  that folder itself (`start.sh` does a short first launch): a hand-seeded folder makes it abort within 2 s, and
+  under s6 one abort also deleted its own binary while SteamCMD still reported "fully installed" (a later start
+  saw `binary=missing`; only `app_update validate` restores it, since update-game skips a matching buildid).
+  A config file you edit as root in a test container stays root-owned 600 and the server silently runs on
+  built-in defaults: edit with `docker exec -u bipops`. It writes no log file on Linux (stdout is only Steam's
+  boot lines), so readiness is a2s. Its remote console (TCP 27960, fixed) logs in with SHA-1(admin password +
+  challenge) and accepts an EMPTY password, hence the random per-launch admin password. Test client and protocol:
+  `gameservers/chivalry/README.md`. An empty server never changes map on its own (round timer waits for players):
+  test map changes over the console (`CHANGE_MAP`/`ROTATE_MAP`).
 - **Source games with an install risk share `gameservers/_srcds`** (`srcds-install.sh <appid> <gamedir> [required files]`;
   see `gameservers/left4dead`). It retries a plain Linux install, then runs the "Invalid platform" workaround
   (one anonymous session: force windows + `app_update`, force linux + `app_update validate`), and checks
