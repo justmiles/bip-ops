@@ -341,6 +341,13 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `bip-stop-game` leaves ofelia, X, svc-metrics and running backups alone (it also no longer waits 60 s
   for a restarted ofelia). Test a restore by corrupting the live save first, then compare checksums
   with the snapshot taken before.
+- **A restore used to wait 60 s for processes that ignore TERM** (JUST-114). `bip-restore` called
+  `bip-stop-game` with no grace, so it used its 60 s default, while a container stop passes
+  `BIPOPS_STOP_GRACETIME` (the game's `S6_KILL_GRACETIME`). Wine games keep two processes that ignore TERM
+  on purpose (the game with TERM blocked, the `noterm` wineserver); only `start.sh`'s cleanup ends them,
+  so if they outlive it (or any stray `bipops` process does) a restore stalled for the full minute.
+  `bip-restore` now passes `BIPOPS_STOP_GRACETIME`. It reaches the restore through svc-metrics (the API);
+  a plain `docker exec <c> bip-restore` lacks the s6 container env and still waits 60 s.
 - **The stop backup used to run before the game saved** (before JUST-395): s6 took its services down
   first, so ofelia's `finish` backed up the pre-save state and only then did the game get TERM. The
   stop backup never held the final save, and on a large world it could use up the 30 s before the

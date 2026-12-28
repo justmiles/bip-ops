@@ -13,7 +13,7 @@ echo cur > "$T/live/sub.txt"
 STOPLOG="$T/stop.log"
 cat > "$T/stop.sh" <<STUB
 #!/bin/sh
-test -f $T/maint && echo stopped > $STOPLOG
+test -f $T/maint && echo "stopped \$*" > $STOPLOG
 STUB
 chmod +x "$T/stop.sh"
 
@@ -22,8 +22,9 @@ export BIPOPS_SNAPSHOT_ROOT="$T/snaps" BIPOPS_SAFETY_ROOT="$T/safety" \
   BIPOPS_STOP_CMD="$T/stop.sh" \
   BIPOPS_SKIP_CHOWN=1 BIPOPS_OWNER="$(id -u):$(id -g)"
 
-"$HERE/bip-restore.sh" hourly.0 >/dev/null
+BIPOPS_STOP_GRACETIME=12345 "$HERE/bip-restore.sh" hourly.0 >/dev/null
 [ -f "$T/live/sub/a.txt" ] || fail "snapshot file not restored"
+grep -qx "stopped 12345" "$STOPLOG" || fail "stop command not given BIPOPS_STOP_GRACETIME"
 [ ! -e "$T/live/extra.txt" ] || fail "extra file not deleted"
 [ -f "$STOPLOG" ] || fail "stop command not run with maintenance flag set"
 [ ! -e "$T/maint" ] || fail "maintenance flag not cleared"

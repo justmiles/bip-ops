@@ -64,7 +64,11 @@ SRC="$STAGE"
 touch "$RELAUNCH_FLAG"
 
 log "stopping game"
-$STOP_CMD
+# Same wait as a container stop (bip-init sets it from the game's
+# S6_KILL_GRACETIME); without it bip-stop-game waits 60 s for processes that
+# ignore TERM (Wine games: the game and the noterm wineserver) before killing them.
+# shellcheck disable=SC2086
+$STOP_CMD ${BIPOPS_STOP_GRACETIME:-}
 
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 SAFETY="$SAFETY_ROOT/$TS"
