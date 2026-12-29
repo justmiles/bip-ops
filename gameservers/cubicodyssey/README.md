@@ -29,11 +29,19 @@ is needed), creates a lobby and prints its connection key in the log, again ever
 -----------------------------
 ```
 
-Players type that key in the game to join. The console command `key` prints it too. On this host
-every boot got the same key (`DS-AOHIRD`), for new and old worlds, ports 27001 and 27002 and a fresh
-Wine prefix, so the key does not change at a restart; the binary also has `[EOS] Lobby recreated -
-new lobby key: %s` for when EOS loses the lobby, so read it from the log rather than writing it down
-once. The server is also listed by name in the game's server list (`privateServer FALSE`).
+Players type that key in the game to join. The console command `key` prints it too. The key is
+not tied to the server, its volume or its container: each start takes the first key in a fixed
+sequence that no running lobby holds. Checked 2026-12-29 (JUST-66) with two servers running at once
+on one host (own containers, volumes, names, ports 27001/27002, worlds and modes): the first to start
+got `DS-AOHIRD`, the second `DS-AHHIRD`, and both lobbies stayed up for 11 minutes with no EOS or
+lobby errors. Recreating a container on the same volume kept its key while the other server stayed
+up, but after stopping the first server the second one, recreated, took `DS-AOHIRD`, and the first
+one, restarted, then got `DS-AHHIRD`. The key did not change with the world, seed, mode, name, Wine
+prefix, host name or MAC address. The EOS device id is not kept between starts (`DeviceId access
+credentials not found` at every start), and keeping it would not pin the key. So two running servers
+never share a key, but a server's key can change at any restart, and `[EOS] Lobby recreated - new
+lobby key: %s` also changes it when EOS loses the lobby: read the current key from the log after
+every start. The server is also listed by name in the game's server list (`privateServer FALSE`).
 
 Not yet seen with a real client (JUST-66): a player joining, the password prompt, the server name in
 the list. Reports say that joining by key skips the password prompt and then fails with "wrong
