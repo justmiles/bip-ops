@@ -27,6 +27,7 @@ var (
 	k32                         = syscall.NewLazyDLL("kernel32.dll")
 	procFreeConsole             = k32.NewProc("FreeConsole")
 	procAttachConsole           = k32.NewProc("AttachConsole")
+	procSetConsoleCtrlHandler   = k32.NewProc("SetConsoleCtrlHandler")
 	procWriteConsoleInputW      = k32.NewProc("WriteConsoleInputW")
 	procGetConsoleScreenBufInfo = k32.NewProc("GetConsoleScreenBufferInfo")
 	procReadConsoleOutputCharW  = k32.NewProc("ReadConsoleOutputCharacterW")
@@ -105,6 +106,10 @@ func main() {
 	if r, _, e := procAttachConsole.Call(uintptr(pid)); r == 0 {
 		fail("AttachConsole(%d): %v", pid, e)
 	}
+	// A console Ctrl+C (the stop of a game like Desynced) goes to every
+	// process attached to the console: ignore it, so that tail keeps copying
+	// the game's shutdown lines and send/dump are not cut short.
+	procSetConsoleCtrlHandler.Call(0, 1)
 	switch os.Args[1] {
 	case "send":
 		send(strings.Join(os.Args[3:], " "))
@@ -207,6 +212,8 @@ func tail() {
 			procSetConsoleCursorPos.Call(uintptr(out), packCoord(coord{int16(len([]rune(partial))), 0}))
 			next = 0
 		}
-		time.Sleep(time.Second)
+		// Poll often: the game's last lines (Desynced's save line) come
+		// right before its console goes away.
+		time.Sleep(250 * time.Millisecond)
 	}
 }

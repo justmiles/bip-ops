@@ -114,6 +114,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `cubicodyssey` | ✓ | ✗ | Wine + pty console | Console on a pty (`pty-run.py`) for unbuffered output, FIFO commands, stop on console `quit` |
 | `voyagersofnera` | ✓ | private Xvfb | Wine + EOS, no save on stop | Settings INI rewritten per start, invite code hidden when a password is set, short autosave as the stop-loss bound |
 | `terratechworlds` | ✓ | private Xvfb | Wine, JSON settings, no ready line | JSON settings edited in place with `jq`, synthetic ready line from start.sh (quiet level streaming) |
+| `desynced` | ✓ | private Xvfb | Wine + `wineconsole`, command-line settings | Console Ctrl+C save for a console-subsystem exe, `winecon tail` output, TERM-ignored console tree, Steamworks redist (app 1007), escaped JSON settings |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -811,6 +812,36 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   has played. Console Ctrl+C exits cleanly in ~2 s. No ready line at normal verbosity: start.sh prints one
   after 10 s without a new `ActivateLevel` line (the game loop starts ~5 s after the last one). Idle
   ~2.1-2.2 GB.
+- **A console-subsystem Wine server gets no console from `wine X.exe` when stdout is not a terminal**
+  (Desynced, JUST-117: PE subsystem 3, check with `od` at the PE header + 92). It runs, but SIGINT kills it
+  unsaved, `winecon` fails with `AttachConsole: Invalid handle` and console-only lines never show. Start it
+  with `wineconsole X.exe ...` plus a private Xvfb: it gets a conhost, SIGINT to its unix pid (cmdline
+  `X.exe ...`, no `Z:` prefix) is a console Ctrl+C, and `winecon tail` copies the output.
+- **`winecon tail` ignores console Ctrl+C** (since JUST-117; it is attached to the game's console, so a
+  Ctrl+C used to end it before the game's save lines) and polls every 250 ms.
+- **Start the Wine console tree with TERM ignored, not only blocked** (Desynced): a blocked TERM stays
+  pending, and the stop's TERM left the server hung in Steam's shutdown after its save (`stalled
+  cross-thread pipe`) until bip-stop-game killed it at 10 s. `term_ignored` in `gameservers/desynced/start.sh`
+  (ignore + block TERM, ignore HUP) made the stop 1.5 s. Wine processes spawned later (conhost,
+  services.exe) inherit the ignore.
+- **Valve's anonymous Steamworks SDK redist (app 1007, `+@sSteamCmdForcePlatformType windows`) has the
+  64-bit `steamclient64.dll`, `tier0_s64.dll` and `vstdlib_s64.dll`** a Windows server may need next to its
+  exe (Desynced binds no query port without them and logs nothing). `gameservers/desynced/start.sh` installs
+  it into `/game/.steamworks` per start (outside the backupdir).
+- **A first-boot stop under the 15 MB/s test write cap is not a real stop measurement.** Right after the first
+  ready line the container's cgroup still held 1.26 GB dirty (the new Wine prefix), and a stop then blocked
+  in I/O for 10+ s (Steam's shutdown writes) and `docker stop` reported "did not receive an exit event".
+  Wait until `file_dirty`/`file_writeback` in `/sys/fs/cgroup/memory.stat` are ~0 before timing a stop.
+- **Testing signals with `pgrep -f <pattern>` inside `docker exec bash -c "..."` matches that bash itself**
+  (its command line holds the pattern): a TERM "bisect" killed its own shell before the Ctrl+C and blamed
+  the wrong process. Use a bracket pattern (`c[o]nhost`) or `pgrep -x`.
+- **Desynced (`gameservers/desynced`)**: anonymous app 2943070 (110 MB, UE 5, distro Wine, the game is app
+  1450900). Settings only on the command line, single-quoted JSON (`-SessionSettings`, `-GameSettings`);
+  the server swaps `'` for `"` and parses JSON, so escape quotes as `\u0022`/`\u0027`. GameSettings count
+  only for a new world and live in the save (decodable: `DSSG` + zlib, values before keys, little-endian).
+  It echoes SessionSettings with the password at boot: masked. UDP game + query port, both mirrored; A2S
+  works with the Steam DLLs. No ready line: start.sh prints one after the Freeplay Lua package (and
+  `Successfully loaded save game`). An empty server does not autosave; Ctrl+C saves in 0.25 s. Idle 0.42-0.51 GB.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
