@@ -1,0 +1,27 @@
+game: "Cubic Odyssey"
+usewine: true
+usex: false  # headless: the console runs on a pty, no display needed
+# Cubic Odyssey Dedicated Server (Windows only, anonymous SteamCMD, free app,
+# ~1.1 GB, verified 2026-12-29: the full server, CubicOdysseyServer.exe
+# "v1.4.2.2.DEV" built Dec 21 2026, Steam build 27574003; no Linux server in
+# the depot). The game is app 3400000.
+steamid: 3858450
+# The world: save_server/ next to the install (meta, stats, blueprints and the
+# galaxy state in 0/0/, one file per player). The server autosaves every 60 s
+# and on the console "quit" that start.sh sends at a stop.
+backupdir: /game/save_server
+configs: {}
+metrics:
+  # strategy: none until a real client has joined (svc-metrics ready-only
+  # mode: phase from the ready line, no server_ready, so idle shutoff stays
+  # off). The server logs "Player joined: <name>" / "Player disconnected:
+  # <name>" (strings in the binary) and the console "list players" prints
+  # "Players N", but only "Players 0" has been seen. Once a real join log
+  # exists, switch to logregex on those lines.
+  strategy: none
+  interval: 30s
+  ready:
+    # The connection key players type to join. Printed once the server has
+    # logged in to Epic Online Services and created its lobby (and again every
+    # 30 s); 5 of 5 boots, 3-15 s after launch on a warm install.
+    log_pattern: 'Lobby Key: DS-[A-Z0-9]+'

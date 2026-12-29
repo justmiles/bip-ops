@@ -111,6 +111,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `enshrouded` | ✓ (GE-Proton) | ✓ | Wine + GUI | Opt-in GE-Proton Wine for CPU perf; lsteamclient disabled for headless Steamworks |
 | `nightofthedead` | ✓ | private Xvfb | Wine + console | Console Ctrl+C stop (needs a display for the console), INI rebuilt from the stock file |
 | `miscreated` | ✓ (GE-Proton) | ✗ | Wine + SQLite world | `WINE_CPU_TOPOLOGY` for a >64-CPU host, safe copies of a live SQLite world, self-restart loop |
+| `cubicodyssey` | ✓ | ✗ | Wine + pty console | Console on a pty (`pty-run.py`) for unbuffered output, FIFO commands, stop on console `quit` |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -747,6 +748,22 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   setting names (they live in compressed IoStore paks), compare `A2S_RULES` (`~/scratch/j73/rules.sh`
   pattern: challenge, then 0x56) across boots that each change one key. Day of Dragons' `SSI_s` exposed
   nine settings this way.
+- **A Windows server that block-buffers its console output on a pipe can run on a pty** (Cubic Odyssey,
+  JUST-66: `docker logs` stayed empty for minutes). Wine treats a pty as a terminal, so lines arrive at once,
+  wrapped in cursor escapes (`ESC[?25l`...) that a `sed -u` filter strips. Do NOT use util-linux `script`
+  for this: it reads TERM through a signalfd, and the kernel queues a signal that is blocked even when it
+  is also ignored, so the container stop's TERM reaches `script`, which kills its child ("Session
+  terminated, killing shell... ...killed.") and the server without a save; `script` also resets TERM to
+  the default in its child. `gameservers/cubicodyssey/pty-run.py` (python3 `pty.fork`) ignores TERM, HUP
+  and INT, passes the ignore on, copies stdin (a FIFO) into the pty and turns echo off.
+- **Cubic Odyssey (`gameservers/cubicodyssey`)**: anonymous free app 3858450 (1.1 GB, Windows only, distro
+  Wine 9.0, headless). EOS lobby with an anonymous device id; the ready line is `Lobby Key: DS-XXXXXX`
+  (repeated every 30 s), the same key on every boot from this host. Game traffic is EOS P2P: no UDP socket
+  is bound until a player connects, so `make verify --port` cannot pass. The server does not create
+  `save_server/0/0` and every galaxy save fails without it. Console on stdin (`quit`, `save`,
+  `list players`, `key`); `quit` saves in under 0.5 s, then Wine lingers 8+ s, so the stop hook moves on
+  at `[EOS SDK] Shutdown Complete`. The save files are a 4-byte length + zstd; in
+  `0/0/93_sv_state.sav` byte 59 is the mode and offset 70 the seed (the settings read-back).
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
