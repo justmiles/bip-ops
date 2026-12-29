@@ -1,0 +1,33 @@
+game: "Swords 'n Magic and Stuff"
+usewine: true
+usex: false  # runs headless; a console Ctrl+C (which needs a display) closes the log but saves nothing
+# Swords 'n Magic and Stuff Dedicated Server (Windows only, UE 4.26, anonymous
+# SteamCMD, ~1.5 GB), verified 2026-12-29 on build 22822160 (server version
+# 1.10.2.1): the full server (83 MB SNM2020/Binaries/Win64/
+# SNMASServer-Win64-Shipping.exe plus a 1.3 GB pak), made public on
+# 2026-04-16 like the client's current public build 22811219 of app 810040.
+# No Linux build in the depot, no product key or login: the server signs in
+# to Steam as an anonymous game server.
+steamid: 2058450
+# Global_A.Data / Global_B.Data (the world, written in turn every ~60 s) and
+# ServerSettings.sav (the server's ServerId). Logs and config stay out.
+backupdir: /game/SNM2020/Saved/SaveGames
+# start.sh passes every setting as the game's own SNM_* environment variables
+# and removes Game.ini at each start.
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The server answers A2S on
+  # its query port (players field, PlayerCount_i rule), but no join has been
+  # seen on this build, so the count is not proven. A count that wrongly
+  # stays at 0 would let idle shutoff stop a populated server; with strategy
+  # none the ready pattern still drives the boot phase (svc-metrics
+  # ready-only mode), without server_ready, so idle shutoff stays off.
+  # Candidate once a join is seen: strategy a2s, query_port_env
+  # SNM_QUERY_PORT, port 27015.
+  strategy: none
+  interval: 30s
+  ready:
+    # Logged once the world is loaded and the Steam game server session
+    # exists: the server is in the Steam master list (A2S answers with its
+    # name) from here on.
+    log_pattern: "LogSnMDedicatedServer: Succeeded to create Steam session with ID"

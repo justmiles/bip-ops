@@ -118,6 +118,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `soldat` | ✗ (32-bit native) | ✗ | FreePascal server on a pty, ini rewritten per start | Settings file rewritten from env with control characters dropped, player count polled over a binary admin protocol (bots excluded by IP), runtime-written lists kept outside the install |
 | `alchemyfactory` | ✓ | private Xvfb | Wine UE 5.7, Steam sockets, INI rewritten per start, no save on stop | Settings file outside the install (`-ServerConfig=`), synthetic ready line from two log lines in either order, admin password random when unset |
 | `deadpoly` | ✓ | ✗ | Wine UE 5.6 + Redpoint EOS, headless, no save on stop | Game.ini rewritten per start from a strict whitelist, stop hook that only waits out a running autosave |
+| `swordsnmagic` | ✓ | ✗ | Wine UE 4.26, Steam, settings as the game's own env vars, no save on stop | Env vars checked and re-exported under the game's names (Game.ini removed), name checked against a game-written word list with a per-server default, relaunch on a refused name |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -879,6 +880,18 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   without Xvfb; the vendor notes say the same (5-minute rollback). Autosave every 5 min also on an empty server
   (`Auto-Backup successful: Server_bak0/...` ... `Level and Game Actors have been saved`, ~0.15 s). Ready is
   `CreateSession: Successfully created session`, ~15 s after `World loaded`. Idle ~4.9 GB.
+- **Swords 'n Magic and Stuff (`gameservers/swordsnmagic`, JUST-112)**: anonymous app 2058450 (1.5 GB, UE 4.26, distro Wine,
+  headless, no VC++ redist needed; the game is app 810040). Read `SNM2020/Content/Docs/Dedicated-Server-README.txt`. Settings
+  come from `SNM_*` env vars, which win over `Game.ini`, so start.sh re-exports checked values under the same names. The
+  server refuses to start (logs `Stopping dedicated server`, then Steam's file writer can keep the process up) without an
+  owner (any non-empty text passes; start.sh passes `0` = nobody) or with a name that is not 2-5 unique words from
+  `Saved/Logs/Allowed-Words.txt` (split at spaces, so two-word places never pass). It prints its session config with
+  **the password in clear** (masked) and publishes the password in A2S rules (`Password_s`; the A2S password flag stays 0):
+  the game's password is not secret. A2S rules also show name, owner, `PlayerCount_i`, `ServerId_s`. The UE log file
+  lags up to ~30 s without `-FORCELOGFLUSH`. World `SaveGames/Global_{A,B}.Data` written in turn every ~60 s, also
+  empty; no save on stop (Ctrl+C closes the log, writes nothing). Ready: `Succeeded to create Steam session`. Idle 1.75 GB.
+  The daily reset (`DaysUntilReset`, min 1) is deferred 24 h when the server starts < 3 h before the reset time, so
+  testing it takes a 3+ hour run.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

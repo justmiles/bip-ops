@@ -107,6 +107,7 @@ Currently, BipOps supports the following games:
 - [**Soldat**](./gameservers/soldat/README.md)
 - [**Alchemy Factory**](./gameservers/alchemyfactory/README.md)
 - [**DeadPoly**](./gameservers/deadpoly/README.md)
+- [**Swords 'n Magic and Stuff**](./gameservers/swordsnmagic/README.md)
 
 Each game has its own configuration and management scripts.
 
