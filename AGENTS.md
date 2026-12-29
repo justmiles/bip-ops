@@ -281,6 +281,11 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   server. If you have no live log, say so in the issue and ask for one.
 - **Binary names and paths are guessed wrong** (Core Keeper is `CoreKeeperServer`, no
   `.x86_64`). Inspect the installed files in a container before writing `start.sh`.
+  Also look for a vendor `README.md` or `*.sample` settings files in the install: EXFIL ships
+  both (status API, RCON keys, every settings file), which beats community guesses.
+- **Some servers log the join password in clear** (EXFIL: `Misultin.Host.ServerPassword = "..."`).
+  Grep the first boot log with a test password set, and mask it in the tail (`mask-secrets` plus
+  a pattern `sed` for values under 3 characters, see `gameservers/exfil/start.sh`).
 - **Steam-discovered games need the query port mirrored.** If a game registers with the Steam
   server list (Icarus, most a2s games), the bipops-ui port for its query port needs
   `mirror_external = true`, or Steam advertises an unreachable port. Confirm with the

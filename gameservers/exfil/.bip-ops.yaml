@@ -1,0 +1,36 @@
+game: "EXFIL"
+usewine: false
+usex: false
+# EXFIL Dedicated Server (native Linux UE 5, anonymous SteamCMD, ~2.2 GB on
+# disk, verified 2026-12-29 (JUST-84): the full server, version 0446-CL3559,
+# Steam build 27521114. The client app 860020 is on the hotfix 0446-CL3653,
+# a client-only fix for solo missions). The server is 64-bit; no i386
+# multiarch is needed.
+steamid: 3093190
+# Everything worth keeping lives under Saved/: ServerSettings/ (server name,
+# join password, player limit, admins, bans, VIPs, lobby rules, community
+# page) and MatchSettings/ (missions, rotations, loadout limits). There is no
+# world. Logs and crash reports are left out.
+backupdir: /game/Exfil/Saved
+backupexcludes:
+  - Logs/
+  - Crashes/
+  - Config/CrashReportClient/
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The query port answers A2S
+  # ("Players: 0/<max>") but no join has been seen yet, and a count that wrongly
+  # stays at 0 would let idle shutoff stop a busy server. With strategy none the
+  # ready pattern still drives the boot phase (svc-metrics ready-only mode),
+  # without server_ready, so idle shutoff stays off. Once a join shows in A2S,
+  # switch to strategy: a2s.
+  strategy: none
+  interval: 30s
+  a2s:
+    query_port_env: EXFIL_QUERY_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    # Logged once the Steam session is registered (the server answers A2S and
+    # shows in the Steam server list), 5-10 s after launch. The lobby map and
+    # the P2P listen socket are up before it.
+    log_pattern: "Dedicated Server Created"

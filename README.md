@@ -100,6 +100,7 @@ Currently, BipOps supports the following games:
 - [**Myth of Empires**](./gameservers/mythofempires/README.md)
 - [**Day of Dragons**](./gameservers/dayofdragons/README.md)
 - [**Cubic Odyssey**](./gameservers/cubicodyssey/README.md)
+- [**EXFIL**](./gameservers/exfil/README.md)
 
 Each game has its own configuration and management scripts.
 
