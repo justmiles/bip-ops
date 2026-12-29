@@ -80,8 +80,28 @@ off). There is no query port, and the join/leave lines (`Login request`, `Join s
 
 ## Resource use
 
-Idle, nobody on: about 2.1-2.2 GB of memory; 0.1-0.15 vCPU on Niburu, about 0.3 vCPU on Phaeton.
-Disk: the install (~6 GB) plus the Wine prefix (~1.3 GB).
+Idle, nobody on: the server process uses about 2.1-2.2 GB; the whole container (Wine helpers and
+Xvfb included) 2.4 GB, steady over 36 minutes, at 0.12-0.25 vCPU on Niburu and about 0.3 vCPU on
+Phaeton. Use with players was not measured (no client). Disk: the install (~6 GB) plus the Wine
+prefix (~1.3 GB).
+
+## Test results (JUST-113, build 23014252)
+
+- Clean first install from an empty volume, 3 of 3 at the 15 MB/s test write cap: ready after
+  608, 658 and 538 s (download and flush ~8-10 minutes, then ~25 s to ready).
+- On the first boot after an install the game loop stalled once for 44 s shortly after the ready
+  line (`UNetDriver::TickDispatch: Very long time between ticks ... Realtime: 44.47`) while the
+  capped disk was still flushing the install (log lines reached the file 28 s late). Warm starts
+  and relaunches showed no stall. Unreal queues join packets during a stall (client connect
+  timeout 60 s), so a join in that window is slow, not refused.
+- An empty server ran 36 minutes after ready without exiting (phase `ready` throughout).
+- Stop (`docker stop -t 30`, `S6_KILL_GRACETIME=10000`): game exited 2.7-3.5 s after the stop
+  request, whole stop with the stop backup 2.9-4.4 s, exit 0 (4 stops, Niburu and Phaeton).
+- Backup and restore through the svc-metrics API with a fixture file in `WorldSaves`: the
+  snapshot held it (same md5), a restore after corrupting it brought the md5 back in 7 s, and the
+  game relaunched (ready 27 s after the restore started) and tried to load exactly that file.
+- Settings: `TTW_PORT=7790` bound 7790 only, `TTW_MAP=phaeton` loaded `ProGen`, `TTW_MAX_PLAYERS=4`
+  wrote `SlotCount: 4` (slots cannot be read back without a client).
 
 ## Notes
 
