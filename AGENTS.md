@@ -732,6 +732,18 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   (`-SessionName` alone leaves the Steam id there). A2S reports 0/0 slots with nobody on. The boot
   stalls ~33 s after `SERVER_STATE_OPENED`; ready is the first `LoadFuBenData, load level succeed`.
   It needs ~13 GB with nobody on.
+- **Day of Dragons (`gameservers/dayofdragons`, JUST-78)**: anonymous native Linux app 1088320 (2.8 GB, UE 5.2,
+  64-bit despite the "32-bit" label). SteamNetDriver: clients connect over Steam P2P through the query port's
+  socket (A2S rule `CONMETHOD=P2P`), and nothing binds `-Port`, but both ports are advertised: mirror both.
+  Settings are `Game.ini` `[/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C]`. The A2S rule `SSI_s` encodes
+  most of them (decoded in the game README), which is how they were read back without a client. No console or
+  RCON. SIGTERM exits without a save, and the process then hangs ~80 s in EOS teardown after `LogExit: Game
+  engine shut down`: `start.sh` KILLs it at that line. The stop loss is the autosave interval (default 60 s).
+  `iDailyRestartHour` did not exit the server.
+- **A blueprint-driven UE server may publish its settings in an A2S rule.** When `strings` finds no
+  setting names (they live in compressed IoStore paks), compare `A2S_RULES` (`~/scratch/j73/rules.sh`
+  pattern: challenge, then 0x56) across boots that each change one key. Day of Dragons' `SSI_s` exposed
+  nine settings this way.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

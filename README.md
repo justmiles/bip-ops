@@ -98,6 +98,7 @@ Currently, BipOps supports the following games:
 - [**Longvinter**](./gameservers/longvinter/README.md)
 - [**Miscreated**](./gameservers/miscreated/README.md)
 - [**Myth of Empires**](./gameservers/mythofempires/README.md)
+- [**Day of Dragons**](./gameservers/dayofdragons/README.md)
 
 Each game has its own configuration and management scripts.
 

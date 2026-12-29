@@ -1,0 +1,30 @@
+game: "Day of Dragons"
+usewine: false
+usex: false
+# Day of Dragons Dedicated Server (native Linux UE 5.2, anonymous SteamCMD,
+# ~2.8 GB, verified 2026-12-28: the full server, version 1.2.34.1, build
+# 27526190, updated on Steam the same day as the client app 1088090). The
+# server is 64-bit (ELF class 2), despite older notes calling it 32-bit.
+steamid: 1088320
+# The persistent state: SaveGames/ (clans in Clans/ClanData.sav, written at
+# every autosave tick; player characters next to it once players exist).
+# Config is rewritten at every start; logs live outside this folder.
+backupdir: /game/Dragons/Saved/SaveGames
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The query port answers A2S
+  # ("Players: 0/<max>") but no join has been seen yet, and a count that wrongly
+  # stays at 0 would let idle shutoff stop a busy server. With strategy none the
+  # ready pattern still drives the boot phase (svc-metrics ready-only mode),
+  # without server_ready, so idle shutoff stays off. Once a join shows in A2S,
+  # switch to strategy: a2s.
+  strategy: none
+  interval: 30s
+  a2s:
+    query_port_env: DAYOFDRAGONS_QUERY_PORT
+    port: 27015  # same fallback as start.sh
+  ready:
+    # Logged right after "All sub levels loaded!" (the map and its streaming
+    # levels are up), 25-90 s after launch. The Steam session is registered a
+    # few seconds after launch already, before the map is playable.
+    log_pattern: "\\[EventServerAutoSave\\] AutoSave timer started"
