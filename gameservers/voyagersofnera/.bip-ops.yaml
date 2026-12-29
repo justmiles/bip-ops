@@ -1,0 +1,36 @@
+game: "Voyagers of Nera"
+usewine: true
+usex: false  # start.sh runs its own Xvfb, only so Wine gives the server a console (Ctrl+C stop)
+# Voyagers of Nera Dedicated Server (Windows only, UE5, anonymous SteamCMD,
+# ~8 GB, verified 2026-12-29 on build 27490480 (game data 0.16.16.52366): the
+# full server, released the same day as the client build 27490424 of app
+# 2686630. No Linux build in the depot, no product key or Steam login needed.
+steamid: 3937860
+# Saved/ holds the world (PersistedData/<server id>/{Blue,Green}/ + SaveManifest.json),
+# the settings files (PersistedData/CustomConfig/) and the invite code file.
+# Logs, the EOS cache and crash dumps stay out of the snapshots.
+backupdir: /game/BoatGame/Saved
+backupexcludes:
+  - Logs/
+  - PersistentDownloadDir/
+  - Crashes/
+  - CrashReportClient/
+# start.sh writes PersistedData/CustomConfig/CustomHostServerUserSettings.ini
+# at every start; the server creates CustomGameUserSettings.ini itself.
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The server lists itself
+  # through Epic Online Services (Redpoint EOS), not Steam: there is no query
+  # port, no A2S and no RCON. Unreal logs "Login request: ..." and
+  # "Join succeeded: ..." for joining players, but no join has been seen on
+  # this build, so there is no proven join/leave pattern. A count that wrongly
+  # stays at 0 would let idle shutoff stop a populated server; with strategy
+  # none the ready pattern still drives the boot phase (svc-metrics ready-only
+  # mode), without server_ready, so idle shutoff stays off.
+  strategy: none
+  interval: 30s
+  ready:
+    # Logged once the world is loaded and the EOS session is created and
+    # started (about 20 s after launch on a warm disk). Players can join from
+    # this point; the invite code line comes just before it.
+    log_pattern: "OnStartSessionComplete\\(SessionName: GameSession, bWasSuccessful: 1\\)"
