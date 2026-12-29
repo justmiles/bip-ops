@@ -99,8 +99,18 @@ shutoff stays off). The binary has the usual Unreal join lines (`Login request: 
 
 ## Resources
 
-Idle, nobody on: about 1.3-1.6 GB of memory and 0.05 vCPU. Disk: 8 GB install, 1.3 GB Wine prefix,
-an empty world's save under 1 MB. Hosting guides ask for 6-8 GB of memory with players.
+Idle, nobody on (34 minutes sampled once a minute on a fresh install, no exit): 1.6 GB of memory
+and 0.06-0.34 vCPU (mostly about 0.14). Disk: 8 GB install, 1.3 GB Wine prefix, an empty world's
+save under 1 MB. Hosting guides ask for 6-8 GB of memory with players; use with players was not
+measured.
+
+## Backup and restore
+
+Checked through the svc-metrics API: a backup (`POST /api/backups`) takes about 0.2 s. With both save
+slots and the manifest overwritten by junk, a restore of `latest.0` took 6.3 s (stop, safety copy,
+copy back, relaunch); the files matched the snapshot (md5), the game relaunched on its own and was
+ready 17 s later, and its next autosave carried on from the restored world (same server id, elapsed
+time 2117.6 s + 60 s).
 
 ## Log noise
 
@@ -108,3 +118,13 @@ Two lines repeat forever on an idle server and are dropped from the output:
 `LogCommonSession: Error: SearchingPlayer is invalid` (every 30 s) and the game clock's
 `UBGGameClockComponent::OnPerRealSecond Day/Night` ticks. The full log stays in
 `BoatGame/Saved/Logs/BoatGame.log` (the last five runs are kept as `BoatGame-backup-*.log`).
+
+## Test record (JUST-107, build 27490480)
+
+- Three installs from an empty volume at the 15 MB/s test write cap, each ready in about 12
+  minutes (download ~2 min, flush, then a cold first launch of ~1.5 min); one on a local build,
+  two on `justmiles/bipops:sha-7c5bc7d` (one through `scripts/verify-gameserver.sh --port 7777`).
+- A stop and a second start on the same volume: same world (server id, elapsed time carried on),
+  byte-identical settings files, a new invite code. Stops under s6 took 5.0-5.8 s in total.
+- An empty server ran 34 minutes without exiting (33 autosaves).
+- A backup and a restore over a corrupted world brought it back (see Backup and restore).

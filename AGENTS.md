@@ -112,6 +112,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `nightofthedead` | ✓ | private Xvfb | Wine + console | Console Ctrl+C stop (needs a display for the console), INI rebuilt from the stock file |
 | `miscreated` | ✓ (GE-Proton) | ✗ | Wine + SQLite world | `WINE_CPU_TOPOLOGY` for a >64-CPU host, safe copies of a live SQLite world, self-restart loop |
 | `cubicodyssey` | ✓ | ✗ | Wine + pty console | Console on a pty (`pty-run.py`) for unbuffered output, FIFO commands, stop on console `quit` |
+| `voyagersofnera` | ✓ | private Xvfb | Wine + EOS, no save on stop | Settings INI rewritten per start, invite code hidden when a password is set, short autosave as the stop-loss bound |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -769,6 +770,22 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `list players`, `key`); `quit` saves in under 0.5 s, then Wine lingers 8+ s, so the stop hook moves on
   at `[EOS SDK] Shutdown Complete`. The save files are a 4-byte length + zstd; in
   `0/0/93_sv_state.sav` byte 59 is the mode and offset 70 the seed (the settings read-back).
+- **Some servers cannot save on stop at all, even with a clean exit** (Voyagers of Nera, JUST-107): a console
+  Ctrl+C (private Xvfb) exits cleanly in ~4 s and closes the EOS session, but writes nothing; the shipping
+  build has no save command or RCON. Bound the loss with a short autosave (`AutosaveTimerSeconds`, start.sh
+  default 60) and say so in the join instructions. Prove it by comparing save mtimes before and after a stop.
+- **Voyagers of Nera (`gameservers/voyagersofnera`)**: anonymous app 3937860 (8 GB, UE5, distro Wine, Redpoint EOS
+  listing; the game is app 2686630). Binds UDP `-Port` and a beacon at port + 1, nothing else (no query port, no
+  A2S, no RCON). Settings: `BoatGame/Saved/PersistedData/CustomConfig/CustomHostServerUserSettings.ini` (name,
+  password, 1-10 slots, autosave 10-900 s), read at start and never rewritten by the server. Only the autosave can
+  be read back without a client (save cadence); name, password, slots and the game rules
+  (`CustomGameUserSettings.ini`) never reach the log, even with VeryVerbose online logging. The world is JSON in
+  `PersistedData/<server id>/{Blue,Green}/Server/Server.txt` plus `SaveManifest.json` (alternating slots);
+  `ServerElapsedTimespan` in it keeps counting across restarts (reload check, `jq`). The invite code
+  (`HOSTING INVITE CODE: X`, also `Saved/DedicatedServerMagicJoinCode.txt`) changes at every start and is an
+  alternative to the password, so start.sh hides it when a password is set. Ready line:
+  `OnStartSessionComplete(SessionName: GameSession, bWasSuccessful: 1)`. A first install from an empty volume at
+  the 15mb cap takes ~12 min (download ~2 min, then a long flush, then a ~1.5 min cold first boot).
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
