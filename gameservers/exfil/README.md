@@ -125,6 +125,22 @@ A2S answers on the query port (`Players: 0/<MaxPlayerCount>`, folder `exfil`, Ga
 `none` (ready-only: no player count, no `server_ready`, idle shutoff stays off). Once a real join
 shows in A2S, switch to `strategy: a2s` (the block is already filled in).
 
+## Measured (JUST-84)
+
+- Three first starts from empty volumes, each ready (download included) after 226, 247 and
+  261 s at the test disk cap. A second start on the same volume came back with the same name,
+  password (`Password_s` unchanged), slots and mode.
+- An empty server ran 31 minutes (sampled every minute) without exiting or restarting: 170-190 MB
+  of memory, about 0.1 vCPU. A match needs players to start, so match load is unmeasured; a
+  community guide gives 2 vCPU and 4 GB as the minimum.
+- Backup and restore: a ban and a two-mission rotation overwritten after a backup came back with
+  the API restore (`/api/backups/latest.0/restore`, same md5), and the restarted server advertised
+  the restored mode.
+- Stops with the stop backup: 1.4-1.6 s, also after 31 minutes up.
+- `EXFIL_PORT=7778 EXFIL_QUERY_PORT=27016`: A2S answered on 27016, `P2PPORT=7778`, and Steam's
+  list showed `<ip>:27016` with `gameport` 7778.
+- `verify-gameserver.sh exfil --port 27015` passed on `justmiles/bipops:sha-2a88eb9`.
+
 ## Gotchas
 
 - stdout is block-buffered on a pipe: it stopped mid-boot. `start.sh` sends stdout to `/dev/null`
