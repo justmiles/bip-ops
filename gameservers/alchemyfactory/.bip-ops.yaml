@@ -1,0 +1,31 @@
+game: "Alchemy Factory"
+usewine: true
+usex: false  # start.sh runs its own Xvfb, only so Wine gives the server a console (Ctrl+C stop)
+# Alchemy Factory Dedicated Server (experimental; Windows only, UE 5.7,
+# anonymous SteamCMD, ~520 MB), verified 2026-12-29 on build 27309505 (game
+# version 1.1.5035): the full server (148 MB shipping exe), released the same
+# minute as the client's public build 27309397 of app 3669570. No Linux build
+# in the depot, no product key or Steam login needed: the server logs in to
+# Steam as an anonymous game server by itself.
+steamid: 4550060
+# One folder per world (NewGame_<id>/AutoSave0-2.sav, rotated, ~7 KB empty).
+# The settings file (/game/.bipops), the Wine prefix, logs and crash folders
+# stay out of the snapshots.
+backupdir: /game/AlchemyFactory/Saved/SaveGames
+# start.sh writes ServerConfig.ini at every start.
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The server answers A2S on
+  # its query port (players 0/N) and logs "BeltTDGameModeBase::FinishPlayerJoin"
+  # / "::Logout" (strings in the binary), but no join has been seen on this
+  # build, so a player count from either is unproven. A count that wrongly
+  # stays at 0 would let idle shutoff stop a populated server; with strategy
+  # none the ready pattern still drives the boot phase (svc-metrics ready-only
+  # mode), without server_ready, so idle shutoff stays off.
+  strategy: none
+  interval: 30s
+  ready:
+    # Printed by start.sh once the Steam session exists ("[ServerConfig]
+    # session created OK", needed for direct-IP joins) and the world has
+    # loaded ("[SaveLoadPerf] DecodeSegmented", ~2 s after the session).
+    log_pattern: "Alchemy Factory server is ready"

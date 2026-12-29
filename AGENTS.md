@@ -116,6 +116,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `terratechworlds` | ✓ | private Xvfb | Wine, JSON settings, no ready line | JSON settings edited in place with `jq`, synthetic ready line from start.sh (quiet level streaming) |
 | `desynced` | ✓ | private Xvfb | Wine + `wineconsole`, command-line settings | Console Ctrl+C save for a console-subsystem exe, `winecon tail` output, TERM-ignored console tree, Steamworks redist (app 1007), escaped JSON settings |
 | `soldat` | ✗ (32-bit native) | ✗ | FreePascal server on a pty, ini rewritten per start | Settings file rewritten from env with control characters dropped, player count polled over a binary admin protocol (bots excluded by IP), runtime-written lists kept outside the install |
+| `alchemyfactory` | ✓ | private Xvfb | Wine UE 5.7, Steam sockets, INI rewritten per start, no save on stop | Settings file outside the install (`-ServerConfig=`), synthetic ready line from two log lines in either order, admin password random when unset |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -856,6 +857,17 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   It echoes SessionSettings with the password at boot: masked. UDP game + query port, both mirrored; A2S
   works with the Steam DLLs. No ready line: start.sh prints one after the Freeplay Lua package (and
   `Successfully loaded save game`). An empty server does not autosave; Ctrl+C saves in 0.25 s. Idle 0.42-0.51 GB.
+- **Alchemy Factory (`gameservers/alchemyfactory`, JUST-110)**: anonymous app 4550060 (520 MB, UE 5.7, distro Wine,
+  headless works but a private Xvfb gives the console Ctrl+C; the game is app 3669570). `ServerConfig.ini` is read from
+  `-ServerConfig=<path>` (start.sh keeps it in `/game/.bipops`, mode 600). The server logs every loaded value at boot,
+  **the admin password in clear** (`adminPwd=...`): masked. Values are read raw to the line end (`;`, `#`, `=` stay
+  literal), the name is cut at 31 characters, `max_clients` has no cap (100 was applied). With `server_relay=0` it
+  advertises `<public ip>:<port>` (mirror both ports) and lists in the Steam master list; the "join code" is just
+  base36 of that address (prefix `P` for direct IP), so it is stable per address and no secret. Console Ctrl+C exits
+  in ~1.5 s **without saving**; `/save` exists only in the game chat. `autosave_mode` 1/2 are 5/10-minute timers
+  from the start, plus a save at each new in-game day; three rotating `AutoSave0..2.sav` slots per world.
+  `session created OK` comes ~2 s before the saved world loads (`[SaveLoadPerf] DecodeSegmented`): start.sh prints
+  its ready line after both. Each start leaves a `Saved/Config/CrashReportClient/UECC-*` folder: pruned to three.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

@@ -105,6 +105,7 @@ Currently, BipOps supports the following games:
 - [**TerraTech Worlds**](./gameservers/terratechworlds/README.md)
 - [**Desynced**](./gameservers/desynced/README.md)
 - [**Soldat**](./gameservers/soldat/README.md)
+- [**Alchemy Factory**](./gameservers/alchemyfactory/README.md)
 
 Each game has its own configuration and management scripts.
 
