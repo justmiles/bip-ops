@@ -1,0 +1,31 @@
+game: "DeadPoly"
+usewine: true
+usex: false  # runs headless; no console is needed (a console Ctrl+C does not save)
+# DeadPoly Dedicated Server (Windows only, UE 5.6, anonymous SteamCMD, ~950 MB),
+# verified 2026-12-29 on build 27302904 (project version 0.6.8.3): the full
+# server (330 MB DeadPoly/Binaries/Win64/DeadPolyServer.exe), released the same
+# day as the client's public build 27301374 of app 1621070. No Linux build in
+# the depot, no product key or login needed: the developer's EOS client ships
+# inside the game and the server signs in to EOS by itself.
+steamid: 2208380
+# SaveGames/Server/{Slot,Level}.sav (EasyMultiSave). Settings, logs, the EOS
+# cache and crash folders stay out of the snapshots.
+backupdir: /game/DeadPoly/Saved/SaveGames
+# start.sh writes Config/WindowsServer/Game.ini and Engine.ini at every start.
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The server lists itself
+  # through Epic Online Services (Redpoint EOS), not Steam: no query port, no
+  # A2S and no RCON. Unreal logs "LogNet: Login request: ..." for a joining
+  # player, but no join has been seen on this build, so there is no proven
+  # join/leave pattern. A count that wrongly stays at 0 would let idle shutoff
+  # stop a populated server; with strategy none the ready pattern still drives
+  # the boot phase (svc-metrics ready-only mode), without server_ready, so
+  # idle shutoff stays off.
+  strategy: none
+  interval: 30s
+  ready:
+    # Logged once the saved world is loaded ("World loaded") and the EOS
+    # session exists (~15 s later): the server is in the in-game list and
+    # takes direct joins from here on.
+    log_pattern: "CreateSession: Successfully created session"

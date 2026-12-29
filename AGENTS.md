@@ -117,6 +117,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `desynced` | ✓ | private Xvfb | Wine + `wineconsole`, command-line settings | Console Ctrl+C save for a console-subsystem exe, `winecon tail` output, TERM-ignored console tree, Steamworks redist (app 1007), escaped JSON settings |
 | `soldat` | ✗ (32-bit native) | ✗ | FreePascal server on a pty, ini rewritten per start | Settings file rewritten from env with control characters dropped, player count polled over a binary admin protocol (bots excluded by IP), runtime-written lists kept outside the install |
 | `alchemyfactory` | ✓ | private Xvfb | Wine UE 5.7, Steam sockets, INI rewritten per start, no save on stop | Settings file outside the install (`-ServerConfig=`), synthetic ready line from two log lines in either order, admin password random when unset |
+| `deadpoly` | ✓ | ✗ | Wine UE 5.6 + Redpoint EOS, headless, no save on stop | Game.ini rewritten per start from a strict whitelist, stop hook that only waits out a running autosave |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -868,6 +869,16 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   from the start, plus a save at each new in-game day; three rotating `AutoSave0..2.sav` slots per world.
   `session created OK` comes ~2 s before the saved world loads (`[SaveLoadPerf] DecodeSegmented`): start.sh prints
   its ready line after both. Each start leaves a `Saved/Config/CrashReportClient/UECC-*` folder: pruned to three.
+- **DeadPoly (`gameservers/deadpoly`, JUST-109)**: anonymous app 2208380 (~950 MB, UE 5.6, distro Wine, headless; the
+  game is app 1621070). Redpoint EOS with the developer's client shipped in the game (no key of ours), run with `-nosteam`
+  as the vendor does; binds only UDP `-Port` (no query port, A2S or RCON). Settings: `Saved/Config/WindowsServer/Game.ini`
+  `[/Game/DeadPoly/BP_Game.BP_Game_C]` (vendor template in `Saved/1 RENAME Config`, read it: `Mode` 0=PvP 1=PvE
+  2=NoRaid, `PlayerSlots` max 50, `TravelOff` locked per world, `Admins="<id>"` repeated keys). No setting reaches the log,
+  even at VeryVerbose, and the save is Oodle-compressed EasyMultiSave, so nothing is readable without a client.
+  **No save on stop:** a console Ctrl+C kills the GUI-subsystem exe at once with `wine` and with `wineconsole`, with or
+  without Xvfb; the vendor notes say the same (5-minute rollback). Autosave every 5 min also on an empty server
+  (`Auto-Backup successful: Server_bak0/...` ... `Level and Game Actors have been saved`, ~0.15 s). Ready is
+  `CreateSession: Successfully created session`, ~15 s after `World loaded`. Idle ~4.9 GB.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

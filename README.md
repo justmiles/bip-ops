@@ -106,6 +106,7 @@ Currently, BipOps supports the following games:
 - [**Desynced**](./gameservers/desynced/README.md)
 - [**Soldat**](./gameservers/soldat/README.md)
 - [**Alchemy Factory**](./gameservers/alchemyfactory/README.md)
+- [**DeadPoly**](./gameservers/deadpoly/README.md)
 
 Each game has its own configuration and management scripts.
 
