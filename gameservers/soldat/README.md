@@ -104,6 +104,13 @@ back every 30 s and at stop. The server exits on TERM (`Signal received, shuttin
 1 s; the whole stop with the stop backup took 1.1 s. A restore through the API brought a removed
 ban back and the server was ready again about 2 s later.
 
+## Resources
+
+Measured on build 5004116: `soldatserver` 25-30 MB RSS. The whole container used 41-79 MiB and
+1-10% of one CPU with nobody on (32 slots, 33 minutes, no exit), and 44 MiB with about 20% of one
+CPU with 31 bots in CTF. A clean install from an empty volume was ready in 69-73 s (three times,
+15 MB/s write cap).
+
 ## Example
 
 ```sh
