@@ -1,0 +1,26 @@
+game: "Soldat"
+usewine: false
+usex: false
+# Soldat Dedicated Server 2.8.2 for game version 1.7.1 (the Steam client, app 638490): anonymous
+# SteamCMD, native 32-bit Linux binary `soldatserver` (uses the image's i386 libc), ~56 MB.
+steamid: 638500
+# Only what the server writes at run time and an update would reset: the ban lists and the
+# in-game admin IP list. start.sh copies them into /game before each launch and back while
+# the server runs. Settings (soldat.ini, mapslist.txt) are rewritten from env at every start,
+# and logs stay out of the backup.
+backupdir: /game/bipops-data
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. start.sh asks the admin port (REFRESHX)
+  # every 30 s and prints "[bipops] Players online: N", counting only slots with a player IP
+  # (bots have IP 0.0.0.0, checked with Random_Bots and /addbot). Switch to logregex below once a
+  # real join shows N >= 1 on the pinned build. A count that wrongly stays at 0 would let idle
+  # shutoff stop a populated server; with strategy none it leaves the server alone.
+  strategy: none
+  interval: 30s
+  logregex:
+    count_pattern: '^\[bipops\] Players online: ([0-9]+)'
+  ready:
+    # Printed after the map is loaded, the UDP game socket and the file server are up and the
+    # lobby registration has started; Steam must be connected for a client's Steam auth.
+    log_pattern: '\[STEAM\] Connected to Steam'

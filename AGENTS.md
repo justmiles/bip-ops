@@ -115,6 +115,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `voyagersofnera` | ✓ | private Xvfb | Wine + EOS, no save on stop | Settings INI rewritten per start, invite code hidden when a password is set, short autosave as the stop-loss bound |
 | `terratechworlds` | ✓ | private Xvfb | Wine, JSON settings, no ready line | JSON settings edited in place with `jq`, synthetic ready line from start.sh (quiet level streaming) |
 | `desynced` | ✓ | private Xvfb | Wine + `wineconsole`, command-line settings | Console Ctrl+C save for a console-subsystem exe, `winecon tail` output, TERM-ignored console tree, Steamworks redist (app 1007), escaped JSON settings |
+| `soldat` | ✗ (32-bit native) | ✗ | FreePascal server on a pty, ini rewritten per start | Settings file rewritten from env with control characters dropped, player count polled over a binary admin protocol (bots excluded by IP), runtime-written lists kept outside the install |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -394,6 +395,19 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
 - **Steam net driver servers may bind no socket on the game port** (Astro Colony): game traffic
   rides Steam P2P over the query-port socket, so `-Port` is safe to change, but A2S still
   advertises it; mirror both ports. Use the query port for `make verify --port`.
+- **Programs that block-buffer stdout on a pipe need a pty.** Soldat's FreePascal runtime flushes
+  only full 256-byte buffers when stdout is not a terminal, so its ready line reached the log 45 s
+  late (and partial lines got glued to others). Run such a server through
+  `/gameservers/_shared/pty-run.py <cols> <cmd>` and strip the pty's `\r` in the output filter.
+  `stdbuf` does not help with programs that do not use libc stdio. Check with `docker logs -t`:
+  the ready line should come within a second or two of the line before it.
+- **Files the server writes inside the install are reset by a Steam validate** (Soldat's
+  `banned.txt`, `remote.txt`). Keep the real copy in the backup dir, copy it in before the launch
+  and back while the server runs (`gameservers/soldat/start.sh` `sync_back`).
+- **A game's own lobby API can prove settings without a client.** Soldat's public list
+  (`https://api.soldat.pl/v0/servers`) shows name, password (`Private`), mode, map, slots, bots and
+  realistic/survival flags of a test server a minute after it registers. A test server with
+  listing on is public for a few minutes: give it a test name.
 - **No leave line in the log? Poll the console.** Archean logs joins only. Its `start.sh` writes
   `list` plus an unknown command to the console FIFO every 30s; the unknown-command error marks
   the end of the reply, and an awk filter turns the reply into one `count_pattern` line.

@@ -104,6 +104,7 @@ Currently, BipOps supports the following games:
 - [**Voyagers of Nera**](./gameservers/voyagersofnera/README.md)
 - [**TerraTech Worlds**](./gameservers/terratechworlds/README.md)
 - [**Desynced**](./gameservers/desynced/README.md)
+- [**Soldat**](./gameservers/soldat/README.md)
 
 Each game has its own configuration and management scripts.
 
