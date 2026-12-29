@@ -740,6 +740,9 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   RCON. SIGTERM exits without a save, and the process then hangs ~80 s in EOS teardown after `LogExit: Game
   engine shut down`: `start.sh` KILLs it at that line. The stop loss is the autosave interval (default 60 s).
   `iDailyRestartHour` did not exit the server.
+- **A quick test image built with `COPY --chmod=755` hides a `start.sh` committed without the exec bit**
+  (JUST-78: the Drone image then failed with `s6-applyuidgid: fatal: unable to exec .../start.sh: Permission
+  denied`). Check `git ls-files -s gameservers/<name>/start.sh` shows `100755` before pushing.
 - **A blueprint-driven UE server may publish its settings in an A2S rule.** When `strings` finds no
   setting names (they live in compressed IoStore paks), compare `A2S_RULES` (`~/scratch/j73/rules.sh`
   pattern: challenge, then 0x56) across boots that each change one key. Day of Dragons' `SSI_s` exposed

@@ -101,7 +101,7 @@ by mtime). After that the process hangs for about 80 s in engine teardown (EOS W
 KILLs the process. Nothing is written in that window.
 
 So a stop, like a crash, loses at most one autosave interval: 60 s by default. A measured stop with
-the stop backup took 3.7-4.0 s (`[stop] ... done after 3732 ms`). The stop backup's
+the stop backup took 3.7-5.3 s (`[stop] ... done after 3732 ms`; 5.3 s after 33 minutes up). The stop backup's
 `ClanData.sav` matched the live file (md5).
 
 ## Readiness and players
@@ -125,4 +125,5 @@ already filled in).
 - Harmless at boot: `LogStreaming: Error: CreateExport ... Could not find class object for
   GFurBody` (the fur plugin has no server module), `LogFMOD: Error: ... Debug_Initialize`, and
   `[S_API FAIL] Tried to access Steam interface ... before SteamAPI_Init succeeded`.
-- Memory: an empty server used about 5.3 GB.
+- Memory: an empty server used 5.3 GB after boot, rising to 5.8 GB, where it stayed (33 minutes, sampled every
+  2 minutes), at about 0.23 vCPU. It did not exit by itself, and its autosave kept running.
