@@ -114,4 +114,10 @@ report the count.
 
 ## Resources
 
-About 580 MB of memory and 3-11% of one CPU with nobody on (galaxy seed 0, adventure).
+With nobody on (galaxy seed 0, adventure): 665-690 MB of memory, flat over a 35-minute idle run
+(no exit, no lobby loss, the same key throughout), and about 0.03-0.15 of one CPU. Use with players
+on was not measured.
+
+A backup and a restore through the svc-metrics API were checked by corrupting the live galaxy save and
+`meta.sav`: the restore (4.4 s) stopped the server with `quit`, put the snapshot back, and the
+relaunched server loaded the world without the "fresh start" fallback that a broken or new world logs.
