@@ -102,6 +102,7 @@ Currently, BipOps supports the following games:
 - [**Cubic Odyssey**](./gameservers/cubicodyssey/README.md)
 - [**EXFIL**](./gameservers/exfil/README.md)
 - [**Voyagers of Nera**](./gameservers/voyagersofnera/README.md)
+- [**TerraTech Worlds**](./gameservers/terratechworlds/README.md)
 
 Each game has its own configuration and management scripts.
 

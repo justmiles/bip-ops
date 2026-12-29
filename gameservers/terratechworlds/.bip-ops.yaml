@@ -1,0 +1,38 @@
+game: "TerraTech Worlds"
+usewine: true
+usex: false  # start.sh runs its own Xvfb, only so Wine gives the server a console (Ctrl+C stop)
+# TerraTech Worlds Dedicated Server (Windows only, UE 5.4, anonymous SteamCMD,
+# ~6 GB), verified 2026-12-29 on build 23014252 (ProjectVersion
+# 0.8-unstable.3, 2026-04-29): the full server, released the same hour as the
+# client build 23014016 of app 2313330 (the public and ttw_unstable branches
+# carry the same build). No Linux build in the depot, no product key or Steam
+# login needed.
+steamid: 2533070
+# Saved/WorldSaves holds the world (AutoSave_Server_<slot>_*.tera plus the
+# game's own .bak_N copies). Logs, crash dumps and the engine config stay out
+# of the snapshots.
+backupdir: /game/TT2/Saved
+backupexcludes:
+  - Logs/
+  - Crashes/
+  - Config/
+# start.sh edits dedicated_server_config.json (install root) in place at
+# every start, after any Steam update has put the stock file back.
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The server binds only its
+  # UDP game port: no Steam query port, no A2S, no RCON, and its EOS login
+  # fails without credentials, so it is not listed anywhere (direct IP join).
+  # Unreal logs "Login request" / "Join succeeded" and the game logs
+  # "ATTGameMode::Logout Player name=..." in the binary, but no join has been
+  # seen on this build, so there is no proven join/leave pattern. A count that
+  # wrongly stays at 0 would let idle shutoff stop a populated server; with
+  # strategy none the ready pattern still drives the boot phase (svc-metrics
+  # ready-only mode), without server_ready, so idle shutoff stays off.
+  strategy: none
+  interval: 30s
+  ready:
+    # Printed by start.sh once the world is up and level streaming has been
+    # quiet for 10 s (the game logs no ready line of its own at normal
+    # verbosity; its game loop starts ~5 s after the last streaming level).
+    log_pattern: "TerraTech Worlds server is ready"

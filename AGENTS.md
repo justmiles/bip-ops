@@ -113,6 +113,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `miscreated` | ✓ (GE-Proton) | ✗ | Wine + SQLite world | `WINE_CPU_TOPOLOGY` for a >64-CPU host, safe copies of a live SQLite world, self-restart loop |
 | `cubicodyssey` | ✓ | ✗ | Wine + pty console | Console on a pty (`pty-run.py`) for unbuffered output, FIFO commands, stop on console `quit` |
 | `voyagersofnera` | ✓ | private Xvfb | Wine + EOS, no save on stop | Settings INI rewritten per start, invite code hidden when a password is set, short autosave as the stop-loss bound |
+| `terratechworlds` | ✓ | private Xvfb | Wine, JSON settings, no ready line | JSON settings edited in place with `jq`, synthetic ready line from start.sh (quiet level streaming) |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -786,6 +787,30 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   alternative to the password, so start.sh hides it when a password is set. Ready line:
   `OnStartSessionComplete(SessionName: GameSession, bWasSuccessful: 1)`. A first install from an empty volume at
   the 15mb cap takes ~12 min (download ~2 min, then a long flush, then a ~1.5 min cold first boot).
+- **A shipping UE log can hide the game's own lines; raise one category in `Engine.ini`** (TerraTech Worlds, JUST-113).
+  `-LogCmds=` did nothing on that build, and it has no `-ExecCmds` (string absent from the binary), but
+  `Saved/Config/<Platform>Server/Engine.ini` `[Core.Log]` `LogSaveLoad=VeryVerbose` worked. `global=Verbose`
+  crashed the server at boot. To find which category a string belongs to, or what a branch tests, UE 5.4
+  logs through static records in `.rdata` that point at the UTF-16 format string: find the 8-byte pointer
+  to the string, then `lea reg,[rip+x]` refs to that record (small Go scanner over `debug/pe`, then
+  `r2 -c "pd N @ addr"`); `r2 /r` on a 134 MB exe did not finish in 10 minutes.
+- **`WINEDEBUG=+file` shows which save files a Windows server looks for**, when the docs and the help text
+  disagree (TerraTech Worlds' help says `AppData/Local/TT2/WorldSaves`; the server lists
+  `Z:\game\TT2\Saved\WorldSaves\*.*`). Pipe it through `grep --line-buffered` for the path. Planting
+  junk files with candidate names then shows the real pattern: the server opens only the matching ones
+  and logs an `Invalid world save` error for each.
+- **Wine/UE cannot write `-ABSLOG=` into a FIFO** (TerraTech Worlds: 100% CPU, no socket bound, nothing
+  read). Keep the log a regular file.
+- **TerraTech Worlds (`gameservers/terratechworlds`)**: anonymous app 2533070 (6 GB, UE 5.4, distro Wine,
+  private Xvfb only for the console; the game is app 2313330). Binds only UDP `Port`; EOS login fails without
+  credentials, so no listing, no A2S, no RCON: direct IP join. Settings are `dedicated_server_config.json`
+  in the install root (keys documented in the shipped `dedicated_server_attributes.txt`); `Port` and `Map`
+  (`Niburu` = `Alpha_04`, `Phaeton` = procedural `ProGen`, seen in the `Browse:` line) are the only ones
+  provable without a client. The world is `TT2/Saved/WorldSaves/AutoSave_Server_<Slot>_*.tera`; an empty
+  server never saves (autosave "paused" every frame) and makes a new planet at each start until a player
+  has played. Console Ctrl+C exits cleanly in ~2 s. No ready line at normal verbosity: start.sh prints one
+  after 10 s without a new `ActivateLevel` line (the game loop starts ~5 s after the last one). Idle
+  ~2.1-2.2 GB.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
