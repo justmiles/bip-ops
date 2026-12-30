@@ -903,7 +903,7 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   game is app 2184150, no update since 2024-03). Ships no Steam client files: without Valve's Steamworks redist (app 1007,
   as Desynced) it logs `Steam Dedicated Server API failed to initialize` and runs offline; with it, it signs in as an
   anonymous game server (no owner login needed, contrary to an old guide). The dedicated server loads all 5234 world
-  partition cells at boot: 10-15 minutes to ready and ~19 GiB resident with nobody on, 1-3 cores idle. The log is
+  partition cells at boot: 10-15 minutes to ready and ~19 GiB resident and ~3 cores with nobody on. The log is
   ~150,000 lines per boot (start.sh drops the per-object ones). The world is ~34,000 per-object JSON documents under
   `Saved/DM/Document/48` written as objects change; Ctrl+C exits at once with no save lines. The world JSON keeps its own
   copy of the session settings (`DMGameSession/<id>.json`, loaded after Game.ini), so start.sh writes both.

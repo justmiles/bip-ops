@@ -139,13 +139,15 @@ off. Candidate: `strategy: a2s`, `query_port_env: DEADMATTER_QUERY_PORT`, `port:
 
 ## Resources
 
-Measured idle (nobody on) on a 36-core host: about 19 GiB of memory (resident) once the map is
-loaded (13 GB while loading), and 1-3 cores (the AI director and loot keep running with nobody on).
-Use with players was not measured. Disk: the install is 6.7 GB, the Wine prefix ~1.3 GB, the world
-~0.3 GB, logs ~0.1 GB.
+Measured idle (nobody on) on a 36-core host: 13 GB while the map loads, then 19.1 GiB resident
+(steady for 90+ minutes) and about 3 cores (290-310% CPU, sampled every minute for 14 minutes; the
+AI director and loot keep running with nobody on). One empty server ran 1 h 33 min without
+exiting. Use with players was not measured. Disk: the install is 6.7 GB, the Wine prefix ~1.3 GB,
+the world ~0.3 GB, logs ~0.1 GB.
 
 | Step                                   | Time |
 | -------------------------------------- | ---- |
 | Install from an empty volume (6.7 GB)  | about 8 minutes at a 15 MB/s write cap |
 | Boot to ready                          | 10-16 minutes (first boot of a new world the longest) |
-| Stop (with the stop backup)            | about 7 s |
+| Stop (with the stop backup)            | 2-7 s (four stops) |
+| Restore (`POST /api/backups/latest.0/restore`) | ~6 s, then a 10-15 minute boot |
