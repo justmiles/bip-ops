@@ -436,6 +436,19 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `autorun.src` file) still aborts the session and saves, but the process then segfaults in teardown.
   Check that the save happens before the crash, and set `ulimit -c 0` in `start.sh`: the host's
   `core_pattern` pipes cores to systemd-coredump, so every stop would dump one on the Nomad host.
+- **Read the server's EULA before building: some forbid paid hosting.** Just Cause 3 Multiplayer (app 619960,
+  JUST-115) installs anonymously and runs, but its `EULA.txt` (nanos GbR) grants only "personal, non-commercial"
+  use (2.1) and forbids any commercial benefit (3.1) or requiring payment to access or use it (3.2); only
+  non-profit donations are allowed (3.4). It was not added; the owner decides. `grep -n -i "commercial\|pay money"`
+  the install's EULA/licence files during the gate checks. Technical facts measured on 2026-12-30 (build
+  24903375, version 1.0.4.0, network version 19, 341 MB, native 64-bit, updated 2026-08): the root
+  `steamclient.so` is 32-bit, so link `linux64/steamclient.so` into `~/.steam/sdk64` or Steam (and the game
+  socket) fails; it writes a default `config.json` on first start and, with no `packages/`, loads the bundled
+  official `freeroam`/`chat`/`spawn-menu` packages; it binds UDP 4200 (game, Steam sockets), UDP 4201 (A2S,
+  answers only with `announce: true`) and TCP 4203 (`jcmp http`, 404 on `/`); `steamPort` 4202 binds nothing.
+  With `announce: true` it lists on Steam's master server (client gameid 619910, name and password flag read
+  back); `platform-services.just-cause.mp` (banner upload) returned Cloudflare 522. ~110 MB RSS idle; the
+  password is not logged; TERM exits at once.
 - **The Isle EVRIMA (app 412680, branch `evrima`) is blocked on an EOS client pair (JUST-100).** The install is
   the full Linux server (1.5 GB, UE5, `TheIsleServer.sh`), but with no `[EpicOnlineServices]`
   `DedicatedServerClientId`/`DedicatedServerClientSecret` it exits at boot (`ClientCredentials.ClientId must be
