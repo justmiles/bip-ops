@@ -1,0 +1,27 @@
+game: Vintage Story
+usewine: false
+usex: false
+# Anego Studios' Linux dedicated server (.NET 10, ~51 MB download, 320 MB unpacked), not on
+# Steam: install.sh downloads it from cdn.vintagestory.at, checks the md5 from
+# api.vintagestory.at/stable.json, and installs the .NET runtime it names.
+steamid: 0
+# Settings, player data (roles, bans, whitelist) and bipops-save/, the consistent copy of
+# the world start.sh keeps. The live SQLite world (Saves/) is excluded: a copy taken while
+# the server writes could be damaged. Logs, cache and the game's own backups stay out too.
+backupdir: /game/vintagestory-data
+backupexcludes:
+  - Saves/
+  - Logs/
+  - Cache/
+  - Backups/
+  - BackupSaves/
+configs: {}
+metrics:
+  # strategy: none until a real client has joined: the join line is known from the code
+  # ("<name> <remote endpoint> joins."), but a count that was only ever seen at 0 could let
+  # idle shutoff stop a busy server.
+  strategy: none
+  interval: 30s
+  ready:
+    # Logged once the spawn chunks are loaded and the TCP and UDP sockets are bound.
+    log_pattern: 'Dedicated Server now running on Port'

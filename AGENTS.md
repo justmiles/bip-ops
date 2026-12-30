@@ -121,6 +121,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `swordsnmagic` | ✓ | ✗ | Wine UE 4.26, Steam, settings as the game's own env vars, no save on stop | Env vars checked and re-exported under the game's names (Game.ini removed), name checked against a game-written word list with a per-server default, relaunch on a refused name |
 | `deadmatter` | ✓ | ✗ | Wine UE 5.2, Steam via the Steamworks redist, world saved per object | Game.ini rewritten per start plus the same values set in the world's saved session JSON with `jq`, ready line picked by log frame number, `ready.timeout` for a 10-15 minute boot |
 | `factorio` | ✗ | ✗ | Native, vendor download (`steamid: 0`), JSON settings, saves on TERM | Checked download with sha256 and atomic swap, `stable` channel with a never-older-than-the-world guard, write-data outside the install, RCON with a per-launch password file |
+| `vintagestory` | ✗ | ✗ | Native .NET, vendor download (`steamid: 0`), SQLite (WAL) world, saves on TERM | .NET runtime picked from the build's `runtimeconfig.json` and installed per channel with sha512, `stable` that never crosses a minor version, JSON settings merged in place with `jq`, consistent online copies of a live SQLite world for the backup, admins via console FIFO |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -941,6 +942,20 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   exits at boot if `auth.factorio.com` is unreachable. A raw handshake packet to the game port gets a 9-byte reply,
   a usable reachability probe without a client (UDP payload `02 02 01 1c 8d 58 01 00 11 22 33 44`: type 2
   ConnectionRequest, any version bytes, a 4-byte request id).
+- **Vintage Story (`gameservers/vintagestory`, JUST-130)**: Anego's Linux server from `cdn.vintagestory.at` (not Steam).
+  `https://api.vintagestory.at/stable.json` lists every stable release with the server archive's md5. The server is a
+  framework-dependent .NET app (10.0 for 1.22, 8.0 for 1.21): `install.sh` reads the channel from the new build's
+  `VintagestoryServer.runtimeconfig.json` and installs that channel's newest runtime from Microsoft's
+  `release-metadata/<channel>/releases.json` (sha512) before swapping the game. `--version` prints a bare `1.22.8` with no
+  banner and no newline. The console reads stdin but takes everything waiting in the pipe as ONE command: write one
+  command, then pause (~1-2 s). `/serverconfig <key>` reads live settings back; `/op <name>` resolves a never-joined
+  account through the auth server. `WhitelistMode` Default (0) means ON for a dedicated server since 1.20 (owner locked
+  out): set 1 (Off). Seed, play style and `WorldConfiguration.worldWidth` count only at world creation; the first boot's
+  `World size =` line is printed before they apply, the reload's line shows the real size. The world is SQLite in WAL
+  mode: never back up the live file; Python's `sqlite3` online backup API copies it consistently while the native server
+  writes (Linux locks are shared here, unlike Wine). After a clean exit the WAL is merged, so a hard link is a free
+  consistent copy. In bash, a default like `${VAR:-Welcome {0}, ...}` ends at the first `}`: keep such defaults in a
+  variable.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
