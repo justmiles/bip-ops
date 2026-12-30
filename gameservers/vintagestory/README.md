@@ -154,7 +154,9 @@ The world is one SQLite database in WAL mode. A file copy taken while the server
 10-minute backup) can catch a checkpoint half-written, so the live `Saves/` is excluded and the
 backups hold `bipops-save/default.vcdbs` instead:
 
-- While the server runs, a loop takes a consistent copy every 10 minutes when the world or its
+- While the server runs, a loop takes a consistent copy as soon as the server is ready (so a
+  brand-new world has one for its first backup; before this a backup in a new world's first 10
+  minutes held no world and its restore did nothing), then every 10 minutes when the world or its
   WAL changed, with SQLite's online backup API (`world-copy.py copy`: a read transaction on the
   live file, opened read-only; the server keeps writing), checks it (`quick_check`) and renames
   it into place.
@@ -191,7 +193,8 @@ Restore test: backup at in-game 08:00, `/time set night` and `/autosavenow` (20:
 of `latest.0` through the API: the stop linked the 20:00 world, the restore put the 08:00 copy
 back, `start.sh` logged `Restored world loaded from the backup` and the server said `Server time:
 1. May, Year 0, 08:00`; the replaced world was in `/game/.vintagestory-world-before-restore/`.
-Player roles came back with `Playerdata/`.
+Player roles came back with `Playerdata/`. The same test on a brand-new world, with the backup
+taken seconds after the first ready line, also came back to 08:00.
 
 ## Resources
 

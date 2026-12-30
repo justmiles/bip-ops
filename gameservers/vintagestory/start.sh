@@ -265,12 +265,8 @@ final_copy() {
   if [ ! -s "$WORLD-wal" ]; then
     ln -f "$WORLD" "$COPY.link" && mv -f "$COPY.link" "$COPY" && mark_copy && log "World copy for the backup linked." && return 0
   fi
-  mkdir -p "$COPY_TMP"
-  if python3 -I "$SQLITE_TOOL" copy "$WORLD" "$COPY_TMP/default.vcdbs"; then
-    mv -f "$COPY_TMP/default.vcdbs" "$COPY"
-    mark_copy
-    log "World copy for the backup written."
-  fi
+  copy_once && log "World copy for the backup written."
+  return 0
 }
 
 stop_server() {
@@ -285,34 +281,54 @@ stop_server() {
 }
 trap stop_server TERM INT
 
-# Copy loop: a consistent copy of the live world every 10 minutes when it changed.
+# The ready line of THIS launch: the server moves the previous logs to Logs/Archive at start, so
+# only a server-main.log newer than the launch stamp counts.
+LAUNCH_STAMP=/tmp/vintagestory-launch
+wait_ready() {
+  for _ in $(seq 1 900); do
+    if [ "$DATA/Logs/server-main.log" -nt "$LAUNCH_STAMP" ] &&
+      grep -q 'Dedicated Server now running' "$DATA/Logs/server-main.log" 2>/dev/null; then
+      return 0
+    fi
+    kill -0 "$SERVER_PID" 2>/dev/null || return 1
+    sleep 1
+  done
+  return 1
+}
+
+copy_once() {
+  rm -rf "$COPY_TMP"
+  mkdir -p "$COPY_TMP"
+  if python3 -I "$SQLITE_TOOL" copy "$WORLD" "$COPY_TMP/default.vcdbs"; then
+    mv -f "$COPY_TMP/default.vcdbs" "$COPY"
+    mark_copy
+    return 0
+  fi
+  return 1
+}
+
+# Copy loop: a consistent copy of the live world once the server is ready (a new world then has
+# a copy for the first backup), then every 10 minutes when it changed.
 copy_loop() {
   trap 'exit 0' TERM INT
   local last="" now
+  wait_ready || exit 0
   while true; do
+    if [ -f "$WORLD" ]; then
+      now=$(stat -c '%s %Y' "$WORLD" "$WORLD-wal" 2>/dev/null | tr '\n' ' ')
+      if [ "$now" != "$last" ] || [ ! -f "$COPY" ]; then
+        copy_once && last="$now"
+      fi
+    fi
     sleep 600 &
     wait $! || true
-    [ -f "$WORLD" ] || continue
-    now=$(stat -c '%s %Y' "$WORLD" "$WORLD-wal" 2>/dev/null | tr '\n' ' ')
-    [ "$now" == "$last" ] && [ -f "$COPY" ] && continue
-    rm -rf "$COPY_TMP"
-    mkdir -p "$COPY_TMP"
-    if python3 -I "$SQLITE_TOOL" copy "$WORLD" "$COPY_TMP/default.vcdbs"; then
-      mv -f "$COPY_TMP/default.vcdbs" "$COPY"
-      mark_copy
-      last="$now"
-    fi
   done
 }
 
 # Admin commands go in once the server takes console commands (after the ready line).
 send_admins() {
   local n
-  for _ in $(seq 1 600); do
-    grep -q 'Dedicated Server now running' "$DATA/Logs/server-main.log" 2>/dev/null && break
-    kill -0 "$SERVER_PID" 2>/dev/null || return 0
-    sleep 1
-  done
+  wait_ready || return 0
   while IFS= read -r n; do
     [ -n "$n" ] && printf '/player %s role %s\n' "$n" "$DEFAULT_ROLE" >&3 && sleep 2
   done <<<"$REMOVED_ADMINS"
@@ -324,6 +340,7 @@ send_admins() {
 
 export VINTAGESTORY_PASSWORD
 ulimit -c 0
+touch "$LAUNCH_STAMP"
 cd "$GAME"
 # The server does not print the password; run-masked hides it should any line carry it.
 /gameservers/_shared/run-masked.sh VINTAGESTORY_PASSWORD -- \
