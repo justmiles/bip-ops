@@ -48,7 +48,7 @@ the file.
 | `DAYOFDRAGONS_MAX_CLANS` | `255` | `iMaxClans` | Clans allowed on the server (1-255) |
 | `DAYOFDRAGONS_MAX_CLAN_MEMBERS` | `1000` | `iMaxClanMembers` | Members per clan (10-1000) |
 | `DAYOFDRAGONS_ROLEPLAY` | `false` | `bRoleplay` | Mark the server as roleplay |
-| `DAYOFDRAGONS_GROUP_DAMAGE` | `false` | `bEnableGroupDamage` | Clan members can hurt each other |
+| `DAYOFDRAGONS_GROUP_DAMAGE` | `false` | `bEnableGroupDamage` | Players in the same group can hurt each other |
 | `DAYOFDRAGONS_DISABLE_GROWTH` | `false` | `bDisableGrowth` | Dragons do not grow |
 | `DAYOFDRAGONS_DISABLE_GLOBAL_CHAT` | `false` | `bDisableGlobalChat` | Turn off global chat |
 
