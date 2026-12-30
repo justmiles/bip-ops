@@ -97,9 +97,10 @@ fi
 # log is masked below.
 PASSWORD="$(printf '%s' "${SNM_PASSWORD:-}" | tr -d '\000-\037\177' | cut -c1-64)"
 
-# Reset: the server resets the world every SNM_DAYS_UNTIL_RESET days at
-# SNM_RESET_TIME_OF_DAY (HH:MM, the container's time zone, UTC). The vendor
-# "HIGHLY" recommends 1 day. See README (Reset) for what a reset does.
+# Reset: the server reloads its world every SNM_DAYS_UNTIL_RESET days at
+# SNM_RESET_TIME_OF_DAY (HH:MM, the container's time zone, UTC), inside the
+# running process (~18 s, no exit; an empty world's save was the same after
+# it). The vendor "HIGHLY" recommends 1 day. See README (Reset).
 DAYS_UNTIL_RESET="$(int_setting SNM_DAYS_UNTIL_RESET 1 1 365)"
 RESET_TIME="$(printf '%s' "${SNM_RESET_TIME_OF_DAY:-}" | tr -d ' ')"
 if [[ "$RESET_TIME" =~ ^([01]?[0-9]|2[0-3]):([0-5][0-9])$ ]]; then

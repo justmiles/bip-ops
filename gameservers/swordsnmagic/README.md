@@ -135,7 +135,31 @@ svc-metrics API) brought back the files (md5), the `ServerId` and the calendar, 
 
 ## Reset
 
-Being measured (JUST-112): the first reset of a test server is due 2026-12-30 00:00 UTC. The vendor: a start less than 3 hours before the reset time defers the first reset by 24 hours; logs `Setting reset timer for N seconds` and `Next reset warning in N seconds` at boot.
+The server reloads its world every `SNM_DAYS_UNTIL_RESET` days at `SNM_RESET_TIME_OF_DAY` (container
+time, UTC), **inside the running process**: the container does not restart and nothing exits.
+Measured on 2026-12-30 00:00 UTC on an empty server started at 20:28 (JUST-112):
+
+```
+23:00:19 Server is resetting in 60minutes.        (also 30, 5 and 1 minutes before)
+00:00:29 Server reset starting; updating Steam with details.
+00:00:29 Alerted players of reset; resetting in 5 seconds.
+00:00:34 Resetting server.
+00:00:47 Setting reset timer for 86,353 seconds
+00:00:47 World loaded; updating Steam.
+00:00:47 Steam updated with server running; players should be able to join.
+```
+
+The same process (same pid) kept running, A2S answered with the same name and `ServerId_s`, and the
+autosave carried on. The world save after the reset held exactly the same entries as the save just
+before it (the `strings` of `Global_A.Data` sorted are identical; only the order of the saved actors
+changed), event calendar included: on an empty world the reset reloads the save, it does not wipe it.
+What a reset does to changes players made (house plots, community chests, processors) could not be
+seen without a client. There is no new `Succeeded to create Steam session` line after a reset, so the
+ready signal is not repeated (svc-metrics stays `ready`).
+
+The first reset comes at the next reset time at least 3 hours away: a start less than 3 hours before
+it defers the first reset by 24 hours (vendor, and the boot log `Setting reset timer for N seconds`;
+a start at 20:28 for 00:00 gave 12,730 s), so a test of the reset needs a 3+ hour run.
 
 ## Metrics
 

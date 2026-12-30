@@ -891,7 +891,9 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   lags up to ~30 s without `-FORCELOGFLUSH`. World `SaveGames/Global_{A,B}.Data` written in turn every ~60 s, also
   empty; no save on stop (Ctrl+C closes the log, writes nothing). Ready: `Succeeded to create Steam session`. Idle 1.75 GB.
   The daily reset (`DaysUntilReset`, min 1) is deferred 24 h when the server starts < 3 h before the reset time, so
-  testing it takes a 3+ hour run.
+  testing it takes a 3+ hour run. It runs inside the process (~18 s, same pid, warnings 60/30/5/1 min, ends with
+  `Steam updated with server running; players should be able to join.`, no new session line), and an empty world's
+  save held the same entries after it (sorted `strings` identical).
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
