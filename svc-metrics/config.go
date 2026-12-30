@@ -103,6 +103,11 @@ type LogregexConfig struct {
 // ReadyConfig holds the ready: sub-block.
 type ReadyConfig struct {
 	LogPattern string `yaml:"log_pattern"`
+	// Timeout (a Go duration, e.g. "25m") replaces the 10-minute probeTimeout:
+	// how long after launch a game whose probe or ready line has not been seen
+	// is reported ready anyway. For games whose normal boot takes longer than
+	// 10 minutes (Dead Matter loads its whole map).
+	Timeout string `yaml:"timeout"`
 }
 
 // loadConfig parses the .bip-ops.yaml at path and returns its metrics block.

@@ -39,6 +39,12 @@ func main() {
 
 	r := &reporter{interval: 30 * time.Second, url: metricsURL, token: metricsToken}
 	name := "none"
+	if cfg != nil && cfg.Ready != nil && cfg.Ready.Timeout != "" {
+		r.probeGiveUp = parseDuration(cfg.Ready.Timeout, 0)
+		if r.probeGiveUp <= 0 {
+			slog.Warn("ready.timeout is not a positive duration; using the default", "timeout", cfg.Ready.Timeout, "default", probeTimeout)
+		}
+	}
 	if cfg != nil && cfg.Strategy != "" && cfg.Strategy != "none" {
 		r.interval = parseDuration(cfg.Interval, r.interval)
 		strat, err := newStrategy(cfg)

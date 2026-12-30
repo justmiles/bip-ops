@@ -16,8 +16,10 @@ type reporter struct {
 	// server_ready: the player count is unknown, so idle shutoff stays off.
 	readyOnly func() bool
 	interval  time.Duration
-	url       string
-	token     string
+	// probeGiveUp replaces probeTimeout when set (ready.timeout).
+	probeGiveUp time.Duration
+	url         string
+	token       string
 
 	probed bool // the probe has seen the game ready at least once
 }
@@ -27,7 +29,7 @@ func (r *reporter) tick() time.Duration {
 	var sample Sample
 	giveUp := noProbeSettle
 	if r.strat != nil {
-		giveUp = probeTimeout
+		giveUp = r.probeTimeout()
 		s, err := r.strat.Collect()
 		switch {
 		case err != nil && r.probed:
@@ -44,7 +46,7 @@ func (r *reporter) tick() time.Duration {
 
 	logReady := false
 	if r.strat == nil && r.readyOnly != nil {
-		giveUp = probeTimeout
+		giveUp = r.probeTimeout()
 		logReady = r.readyOnly()
 	}
 
@@ -62,4 +64,13 @@ func (r *reporter) tick() time.Duration {
 		return bootInterval
 	}
 	return r.interval
+}
+
+// probeTimeout is how long after launch the phase turns "ready" with no
+// probe answer or ready line: the game's ready.timeout, else probeTimeout.
+func (r *reporter) probeTimeout() time.Duration {
+	if r.probeGiveUp > 0 {
+		return r.probeGiveUp
+	}
+	return probeTimeout
 }

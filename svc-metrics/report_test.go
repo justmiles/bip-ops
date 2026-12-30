@@ -141,3 +141,21 @@ func TestReadyOnlyGivesUp(t *testing.T) {
 		t.Fatalf("got %+v, want one ready push without server_ready", *got)
 	}
 }
+
+// ready.timeout replaces probeTimeout: a game whose boot takes longer than 10
+// minutes stays "starting" until its own timeout has passed.
+func TestReadyTimeoutOverridesProbeTimeout(t *testing.T) {
+	r, got, flag := capture(t, nil)
+	r.readyOnly = func() bool { return false }
+	r.probeGiveUp = 25 * time.Minute
+	launchGame(t, flag, probeTimeout+time.Minute)
+	r.tick()
+	if len(*got) != 1 || (*got)[0].Phase != "starting" {
+		t.Fatalf("pushes = %+v, want one 'starting' push before ready.timeout", *got)
+	}
+	launchGame(t, flag, 25*time.Minute+time.Second)
+	r.tick()
+	if len(*got) != 2 || (*got)[1].Phase != "ready" || (*got)[1].ServerReady {
+		t.Fatalf("pushes = %+v, want ready (server_ready false) after ready.timeout", *got)
+	}
+}

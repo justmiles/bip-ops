@@ -119,6 +119,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `alchemyfactory` | ✓ | private Xvfb | Wine UE 5.7, Steam sockets, INI rewritten per start, no save on stop | Settings file outside the install (`-ServerConfig=`), synthetic ready line from two log lines in either order, admin password random when unset |
 | `deadpoly` | ✓ | ✗ | Wine UE 5.6 + Redpoint EOS, headless, no save on stop | Game.ini rewritten per start from a strict whitelist, stop hook that only waits out a running autosave |
 | `swordsnmagic` | ✓ | ✗ | Wine UE 4.26, Steam, settings as the game's own env vars, no save on stop | Env vars checked and re-exported under the game's names (Game.ini removed), name checked against a game-written word list with a per-server default, relaunch on a refused name |
+| `deadmatter` | ✓ | ✗ | Wine UE 5.2, Steam via the Steamworks redist, world saved per object | Game.ini rewritten per start plus the same values set in the world's saved session JSON with `jq`, ready line picked by log frame number, `ready.timeout` for a 10-15 minute boot |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -176,6 +177,10 @@ Common keys:
 - **strategy**: `rcon`, `a2s`, `logregex`, `http`, or `none`.
 - **interval**: Poll interval as a Go duration (e.g. `30s`). Defaults to `30s`.
 - **ready.log_pattern**: Regex matched against the gameserver log that marks boot complete.
+- **ready.timeout**: Go duration (e.g. `25m`) after launch at which a game whose probe or ready line
+  has not been seen is reported `ready` anyway (still without `server_ready`). Default 10 minutes; set
+  it for a game whose normal boot takes longer (Dead Matter: 10-15 minutes), or the UI shows the
+  server ready before it takes players.
 
 Pick exactly one strategy sub-block:
 
@@ -894,6 +899,16 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   testing it takes a 3+ hour run. It runs inside the process (~18 s, same pid, warnings 60/30/5/1 min, ends with
   `Steam updated with server running; players should be able to join.`, no new session line), and an empty world's
   save held the same entries after it (sorted `strings` identical).
+- **Dead Matter (`gameservers/deadmatter`, JUST-116)**: anonymous app 2584780 (6.7 GB, UE 5.2.1, distro Wine, headless; the
+  game is app 2184150, no update since 2024-03). Ships no Steam client files: without Valve's Steamworks redist (app 1007,
+  as Desynced) it logs `Steam Dedicated Server API failed to initialize` and runs offline; with it, it signs in as an
+  anonymous game server (no owner login needed, contrary to an old guide). The dedicated server loads all 5234 world
+  partition cells at boot: 10-15 minutes to ready and ~19 GiB resident with nobody on, 1-3 cores idle. The log is
+  ~150,000 lines per boot (start.sh drops the per-object ones). The world is ~34,000 per-object JSON documents under
+  `Saved/DM/Document/48` written as objects change; Ctrl+C exits at once with no save lines. The world JSON keeps its own
+  copy of the session settings (`DMGameSession/<id>.json`, loaded after Game.ini), so start.sh writes both.
+  `-SteamServerName=` with spaces as one argv element sets the A2S name (without it A2S shows the Steam ID). The UE log
+  frame number (`[  0]` during the map load) tells the last `RegisterServer` line (ready) from the two early ones.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

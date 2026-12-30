@@ -1,0 +1,38 @@
+game: "Dead Matter"
+usewine: true
+usex: false  # runs headless; a console Ctrl+C (which needs no display) ends it without a save
+# Dead Matter Dedicated Server (Windows only, UE 5.2.1, anonymous SteamCMD,
+# ~6.7 GB), verified 2026-12-30 on build 13806553 (project version 0.12.0.0,
+# exe compiled 2024-03-20): the full server (136 MB
+# DeadMatter/Binaries/Win64/DeadMatterServer-Win64-Shipping.exe plus 5.9 GB of
+# content), the 0.12 build that followed the client's last public build
+# 13664354 of app 2184150 (2024-03-07); the game has had no update since.
+# No Linux build in the depot, no product key or login: with Valve's
+# Steamworks redist (app 1007, /game/.steamworks) next to the exe the server
+# signs in to Steam as an anonymous game server.
+steamid: 2584780
+# Saved/DM/Document: the world, ~34,000 small JSON documents (~280 MB), one
+# per object, each written when that object changes. Logs, config and crash
+# folders stay out of the snapshots.
+backupdir: /game/DeadMatter/Saved/DM
+# start.sh writes Config/WindowsServer/Game.ini at every start.
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The server answers A2S on
+  # its query port (players field), but no join has been seen on this build,
+  # so the count is not proven. A count that wrongly stays at 0 would let idle
+  # shutoff stop a populated server; with strategy none the ready pattern
+  # still drives the boot phase (svc-metrics ready-only mode), without
+  # server_ready, so idle shutoff stays off. Candidate once a join is seen:
+  # strategy a2s, query_port_env DEADMATTER_QUERY_PORT, port 27015.
+  strategy: none
+  interval: 30s
+  ready:
+    # The game registers its Steam session three times: twice while the map
+    # is still loading (log frame 0), and once more when the whole world is
+    # loaded and the server ticks (10-15 minutes after launch). Only the last
+    # has a non-zero frame number: the server takes joins from here on.
+    log_pattern: '\]\[ *[1-9][0-9]*\]LogDMDebug: \[ADMGameSession::RegisterServer: [0-9]+\] Starting server registration'
+    # A boot takes 10-15 minutes, longer than svc-metrics' default 10-minute
+    # give-up: without this the server would show "ready" before it is.
+    timeout: 25m
