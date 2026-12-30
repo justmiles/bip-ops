@@ -109,6 +109,7 @@ Currently, BipOps supports the following games:
 - [**DeadPoly**](./gameservers/deadpoly/README.md)
 - [**Swords 'n Magic and Stuff**](./gameservers/swordsnmagic/README.md)
 - [**Dead Matter**](./gameservers/deadmatter/README.md)
+- [**Factorio**](./gameservers/factorio/README.md)
 
 Each game has its own configuration and management scripts.
 

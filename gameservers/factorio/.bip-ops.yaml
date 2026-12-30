@@ -1,0 +1,28 @@
+game: Factorio
+usewine: false
+usex: false
+# Wube's free headless Linux server (native x64, ~65 MB download), not on Steam's anonymous
+# servers: install.sh downloads it from factorio.com and checks its sha256 at every start.
+steamid: 0
+# Saves (world + autosaves), the admin and ban lists and the version/expansion markers.
+# The install, mods list, settings file and logs live elsewhere and are rebuilt per start.
+backupdir: /game/factorio-data
+configs: {}
+metrics:
+  # strategy: none until a real client has joined. The RCON block below is ready: on
+  # 2.1.28 "/players online count" answers "Online players (0):" on an empty server and
+  # does not turn off achievements (Lua commands like /c and /sc do). Switch to
+  # `strategy: rcon` once a real join shows "Online players (1):" on the pinned build. A count
+  # that wrongly stays at 0 would let idle shutoff stop a populated server; with strategy
+  # none it leaves the server alone.
+  strategy: none
+  interval: 30s
+  rcon:
+    command: /players online count
+    count_regex: 'Online players \((\d+)\)'
+    port: 27015 # fixed, bound to 127.0.0.1 by start.sh
+    password_file: /home/bipops/.bipops-rcon-secret
+  ready:
+    # The world is loaded, the UDP game socket is bound and the server padlock (player
+    # verification) came from auth.factorio.com: a client can join from this line on.
+    log_pattern: 'changing state from\(CreatingGame\) to\(InGame\)'

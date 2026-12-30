@@ -120,6 +120,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `deadpoly` | ✓ | ✗ | Wine UE 5.6 + Redpoint EOS, headless, no save on stop | Game.ini rewritten per start from a strict whitelist, stop hook that only waits out a running autosave |
 | `swordsnmagic` | ✓ | ✗ | Wine UE 4.26, Steam, settings as the game's own env vars, no save on stop | Env vars checked and re-exported under the game's names (Game.ini removed), name checked against a game-written word list with a per-server default, relaunch on a refused name |
 | `deadmatter` | ✓ | ✗ | Wine UE 5.2, Steam via the Steamworks redist, world saved per object | Game.ini rewritten per start plus the same values set in the world's saved session JSON with `jq`, ready line picked by log frame number, `ready.timeout` for a 10-15 minute boot |
+| `factorio` | ✗ | ✗ | Native, vendor download (`steamid: 0`), JSON settings, saves on TERM | Checked download with sha256 and atomic swap, `stable` channel with a never-older-than-the-world guard, write-data outside the install, RCON with a per-launch password file |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -926,6 +927,20 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   under the 15 MB/s cap, CM pings timing out in `Binaries/Win64/logs/connection_log_<port>.txt`) leaves it unlisted for
   good (the game's retries fail too), so start.sh relaunches on `CreateServer bWasSuccessful: 0` and prints its ready line
   only when A2S answers (perl UDP probe). Check that Steam log, not only the UE log, when a Steam server is not listed.
+- **Factorio (`gameservers/factorio`, JUST-129)**: Wube's free headless build from factorio.com (not Steam); the terms
+  explicitly allow a paid hosting service on it. `https://factorio.com/api/latest-releases` gives the stable version and
+  `https://factorio.com/download/sha256sums/` the checksums; `install.sh` swaps a checked build in only after its own
+  `--version` matches, and never installs a version older than the one that last ran the world. The headless build turns
+  the paid expansion mods (`space-age`, `quality`, `elevated-rails`, `recycler`) ON by default, so base-game players
+  could not join: `start.sh` writes `mod-list.json` itself. An expansion world loaded with the expansion off is
+  silently migrated (content dropped on the next save), so the expansion stays on once a world has had it.
+  `server-settings.json` `allow_commands` must be a JSON string (`"true"`, not `true`: "Value must be a string",
+  the server refuses to host). RCON `/config get <name>` reads most live settings back, `/seed` the seed; `/c` and
+  `/sc` turn off achievements, `/players online count` does not. SIGTERM saves (`<save>.tmp.zip`, renamed when
+  complete) and exits; a KILL mid-save leaves the previous save whole. With player verification on, the server
+  exits at boot if `auth.factorio.com` is unreachable. A raw handshake packet to the game port gets a 9-byte reply,
+  a usable reachability probe without a client (UDP payload `02 02 01 1c 8d 58 01 00 11 22 33 44`: type 2
+  ConnectionRequest, any version bytes, a 4-byte request id).
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
