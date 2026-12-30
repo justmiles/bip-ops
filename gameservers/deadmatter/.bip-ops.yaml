@@ -28,11 +28,12 @@ metrics:
   strategy: none
   interval: 30s
   ready:
-    # The game registers its Steam session three times: twice while the map
-    # is still loading (log frame 0), and once more when the whole world is
-    # loaded and the server ticks (10-15 minutes after launch). Only the last
-    # has a non-zero frame number: the server takes joins from here on.
-    log_pattern: '\]\[ *[1-9][0-9]*\]LogDMDebug: \[ADMGameSession::RegisterServer: [0-9]+\] Starting server registration'
-    # A boot takes 10-15 minutes, longer than svc-metrics' default 10-minute
-    # give-up: without this the server would show "ready" before it is.
-    timeout: 25m
+    # Printed by start.sh once the whole world is loaded (a RegisterServer
+    # line with a non-zero log frame number; the two at frame 0 come while the
+    # map loads) and the server answers A2S on its query port, i.e. once it
+    # has its Steam session and is listed. 10-16 minutes after launch.
+    log_pattern: "^Dead Matter is ready: listed on Steam"
+    # A boot takes 10-16 minutes (a relaunch after a failed Steam session
+    # another 10), longer than svc-metrics' default 10-minute give-up:
+    # without this the server would show "ready" before it is.
+    timeout: 40m

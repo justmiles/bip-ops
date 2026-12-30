@@ -112,12 +112,26 @@ keeps three, and three `Saved/Config/CrashReportClient/UECC-*` folders.
 
 ## Readiness and players
 
-A boot takes 10-15 minutes: the server loads the whole map (`UWorldPartitionStreamingPolicy:
+A boot takes 10-16 minutes: the server loads the whole map (`UWorldPartitionStreamingPolicy:
 CellsToActivate(5234)`) before it ticks. It logs `[ADMGameSession::RegisterServer: 27] Starting
 server registration...` three times: twice at log frame 0 while the map loads, then once more when
-the world is loaded and the server ticks at 30 Hz. The ready pattern matches only that last one
-(non-zero frame number). A2S does not answer before it. `ready.timeout: 25m` keeps svc-metrics from
-reporting ready at its default 10 minutes.
+the world is loaded and the server ticks at 30 Hz.
+
+Steam: the game signs in to Steam only once the map is loaded, and UE waits 15 s for the session
+(`FOnlineAsyncTaskSteamCreateServer`). On the boots that worked the sign-in took ~2 s and A2S
+answered right after. On a first boot of a new world under the test's 15 MB/s write cap the server
+was still writing its new world (ticks 7 s apart), the sign-in (`Binaries/Win64/logs/
+connection_log_7777.txt`: every CM ping timed out) took 15 s, and the session failed:
+`Async task 'FOnlineAsyncTaskSteamCreateServer bWasSuccessful: 0' failed in 15.01 seconds`. The
+game's own retries (every ~95 s) then fail the same way and A2S never answers, so the server is
+never listed. `start.sh` watches for that line and relaunches the game (at most twice); a relaunch
+boots the saved world.
+
+Ready: `start.sh` prints `Dead Matter is ready: listed on Steam as '<name>' (A2S answers on query
+port <port>)` once the late `RegisterServer` line (non-zero frame number) is in the log and the
+server answers an A2S_INFO query (a perl UDP probe with the challenge round trip). That is the
+`ready.log_pattern`. `ready.timeout: 40m` keeps svc-metrics from reporting ready at its default
+10 minutes (a boot plus one relaunch).
 
 Players: `strategy: none` until a real join has been seen. The server answers A2S with a players
 field, but no join has been logged on this build, so the count is not proven and idle shutoff stays
@@ -133,5 +147,5 @@ Use with players was not measured. Disk: the install is 6.7 GB, the Wine prefix 
 | Step                                   | Time |
 | -------------------------------------- | ---- |
 | Install from an empty volume (6.7 GB)  | about 8 minutes at a 15 MB/s write cap |
-| Boot to ready                          | 10-15 minutes |
+| Boot to ready                          | 10-16 minutes (first boot of a new world the longest) |
 | Stop (with the stop backup)            | about 7 s |

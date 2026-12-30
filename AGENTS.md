@@ -908,7 +908,11 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `Saved/DM/Document/48` written as objects change; Ctrl+C exits at once with no save lines. The world JSON keeps its own
   copy of the session settings (`DMGameSession/<id>.json`, loaded after Game.ini), so start.sh writes both.
   `-SteamServerName=` with spaces as one argv element sets the A2S name (without it A2S shows the Steam ID). The UE log
-  frame number (`[  0]` during the map load) tells the last `RegisterServer` line (ready) from the two early ones.
+  frame number (`[  0]` during the map load) tells the last `RegisterServer` line from the two early ones. The game signs
+  in to Steam only after the map load and UE gives `FOnlineAsyncTaskSteamCreateServer` 15 s: a slow sign-in (first boot
+  under the 15 MB/s cap, CM pings timing out in `Binaries/Win64/logs/connection_log_<port>.txt`) leaves it unlisted for
+  good (the game's retries fail too), so start.sh relaunches on `CreateServer bWasSuccessful: 0` and prints its ready line
+  only when A2S answers (perl UDP probe). Check that Steam log, not only the UE log, when a Steam server is not listed.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
