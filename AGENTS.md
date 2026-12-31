@@ -1035,6 +1035,17 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   waive NC for gameplay media and official releases. The server binary has no `voxygen` string, so a server could
   run from `veloren-server-cli` + `assets/{common,server,world}` without the NC files, but players' own clients
   play them. Paid hosting needs an owner decision first. auth.veloren.net publishes no rules for other servers.
+- **Unvanquished (JUST-371) stopped at the licence check, not built.** The download is fine technically: GitHub
+  release `v0.56.2` has one `unvanquished_<v>.zip` (627 MB, ~15 s here; `.sha512sum` next to it and GitHub's asset
+  `digest` sha256 both matched) holding per-system engine zips (`linux-amd64.zip`, 8.6 MB) and `pkg/*.dpk` (zip
+  files: maps, `res-*`, `tex-*`, `unvanquished_<v>.dpk`). Each map's credits are in `about/map-<name>.txt` inside its
+  dpk. Three stock maps carry non-commercial assets, and the stock `default/maprotation.cfg` plays all three:
+  `map-perseus` and `map-yocto` ship Lunaran's q4power textures (`textures/*_q4power_src/q4power.txt`: "You MAY NOT
+  Commercially exploit this file or its contents in any way"), and `map-chasm` credits `sound/chasm/ambient.opus` as
+  CC BY-NC plus two CC Sampling Plus 1.0 sounds. Players' clients ship the same dpks. Everything else read as CC
+  BY-SA 2.5/3.0/4.0, CC BY 3.0, CC0, MIT or GPL (`res-*` READMEs name no licence and fall under the base package's
+  `COPYING.txt`: media CC BY-SA 2.5). A server could run without those three map packages; paid hosting needs an
+  owner decision first. Unpacked tree was in the sandbox at `~/scratch/j371/x/pk`.
 - **Xonotic (`gameservers/xonotic`, JUST-140)**: official release zip only (`https://dl.xonotic.org/xonotic-<v>.zip`,
   1.24 GB, client + server for all systems; `<v>.sha512` next to it, no signature, no "latest" index, so version and sha512
   are pinned in `install.sh`). The engine picks its game from the **executable name**: a renamed client binary starts as
