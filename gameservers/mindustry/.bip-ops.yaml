@@ -1,0 +1,24 @@
+game: Mindustry
+usewine: false
+usex: false
+# Mindustry (GPL-3) comes from the project's own GitHub releases, not Steam: install.sh
+# downloads server-release.jar at every start when a newer stable build exists and checks it
+# against the sha256 digest GitHub lists for the release file. Java comes from devbox.json.
+steamid: 0
+# The server's working dir: config/settings.bin (settings, admins, bans), config/saves/ (our
+# exit saves + autosaves) and the world-version marker. The jar lives in /game/mindustry.
+backupdir: /game/mindustry-data
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh asks the console for Groups.player.size() every 30 s with a per-launch random
+    # nonce in the js reply; its output filter turns the reply into this line (on change and
+    # every 10 minutes). Every server line starts with its date stamp and player names and chat
+    # cannot contain a line break, so no player text can start a line with "[bipops]".
+    count_pattern: '^\[bipops\] Players online: (\d+)$'
+  ready:
+    # Printed once a save is loaded or a new map is hosted and Vars.net.server() is true (the
+    # game's "Server loaded. Type 'help' for help." comes before any map is hosted).
+    log_pattern: '^\[bipops\] Mindustry server ready'

@@ -124,6 +124,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `vintagestory` | ✗ | ✗ | Native .NET, vendor download (`steamid: 0`), SQLite (WAL) world, saves on TERM | .NET runtime picked from the build's `runtimeconfig.json` and installed per channel with sha512, `stable` that never crosses a minor version, JSON settings merged in place with `jq`, consistent online copies of a live SQLite world for the backup, admins via console FIFO |
 | `luanti` | ✗ | ✗ | Native C++, engine built from the tagged source in a Dockerfile stage, game from ContentDB (`steamid: 0`), four SQLite (rollback journal) databases, saves on TERM | Engine pinned by tag + commit in the image, game download checked with ContentDB's sha256, settings file rewritten per start with line-safe values, admin account pre-created with an SRP verifier so the name cannot be claimed, mawk log filter that turns the server's player list into a `count_pattern` line |
 | `openttd` | ✗ | ✗ | Native C++, vendor CDN download (`steamid: 0`), console on a FIFO, no save on TERM | sha256 from the release manifest with atomic swap, ini keys set in place with line-safe values (`ini-set.py`), console commands paced one at a time (stdio-buffered stdin), stop by console `save` + `quit`, newest readable save picked with `openttd -q`, player count polled from `server_info` |
+| `mindustry` | ✗ | ✗ | Java (devbox OpenJDK 25), GitHub release jar (`steamid: 0`), console on a FIFO, no save on TERM | sha256 from GitHub's release asset `digest`, free text passed to the console through files read by a `js` call (no command or log line injection), player count from a nonce-tagged `js` reply, stop by console `save` + `exit` with TERM blocked and `-Xrs`, newest loadable save picked with console `load` |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -987,6 +988,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   changes breakdowns/disasters on a loaded map, inflation is refused in network games. Saves are written in place:
   `openttd -q <save>` reads a whole save and fails on a cut one. A second OpenTTD with `-v null:ticks=2000000000 -s null
   -m null -n host:port` joins as a real client for join, password, slot and count tests. Player text lines start with U+200E.
+- **Mindustry (`gameservers/mindustry`) runs Java under `-Xrs` with TERM/INT blocked.** A TERM ends the server at
+  once (exit 143, no save, no output); with the signals blocked (perl `sigprocmask`) and `-Xrs` (the JVM installs no
+  handler of its own for them) `bip-stop-game`'s TERM is ignored and the trap's console save runs. Its console `js <expr>` (Rhino, with
+  `Vars`, `Core`, `Groups`, `Administration`, `Packages`) runs on the server thread and logs the result as one `[I]`
+  line: use it to read files (`Core.files.absolute(p).readString()`) and to tag replies with a per-launch nonce. A
+  connection over `playerlimit` is closed at TCP level and logged as "IP marked as a potential DOS attack". A headless
+  test client can be built from `server-release.jar` itself (`net.connect`, own StreamBegin/StreamChunk assembly,
+  `Call.connectConfirm` after `NetworkIO.loadWorld`); `net.pingHost` reads back name, description, map, wave and
+  limit. Autosaves only tick while the game is playing (not while `autoPause` holds an empty server).
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
