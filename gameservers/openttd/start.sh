@@ -322,8 +322,11 @@ log "+ openttd ${ARGS[*]}"
 # the manager asks for and turns them into "[bipops] Players online: N" (on change, and every
 # 20th poll), writes the acknowledgements for console(), and passes every other line. Player
 # chat and join lines start with U+200E, so no player text can start a line with "[bipops]".
-perl -MPOSIX -e 'sigprocmask(SIG_BLOCK, POSIX::SigSet->new(SIGTERM, SIGINT)) or die "sigprocmask: $!"; exec @ARGV or die "exec: $!"' \
-  "$BIN" "${ARGS[@]}" <&3 \
+# A function that execs, so its background pid is the server's, and bash's job report after
+# a crash ("Killed ...") names the function instead of printing this whole pipeline.
+run_openttd() {
+  exec perl -MPOSIX -e 'sigprocmask(SIG_BLOCK, POSIX::SigSet->new(SIGTERM, SIGINT)) or die "sigprocmask: $!"; exec @ARGV or die "exec: $!"' \
+    "$BIN" "${ARGS[@]}" <&3 \
   > >(trap "" TERM INT; exec awk -W interactive -v acks="$ACKS" '
     function ack(kind) { print kind >> acks; fflush(acks) }
     BEGIN { last = -1; polls = 0; code = "" }
@@ -345,7 +348,9 @@ perl -MPOSIX -e 'sigprocmask(SIG_BLOCK, POSIX::SigSet->new(SIGTERM, SIGINT)) or 
     /^Map successfully saved to / { print; fflush(); ack("saved"); next }
     /^Saving map failed\.$/ { print; fflush(); ack("save-failed"); next }
     { print; fflush() }
-  ') 2>&1 &
+  ') 2>&1
+}
+run_openttd &
 SERVER_PID=$!
 set +e
 wait "$SERVER_PID"

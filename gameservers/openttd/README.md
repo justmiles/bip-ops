@@ -158,9 +158,22 @@ Measured (`docker stop -t 30`, 15 MB/s test write cap, `S6_KILL_GRACETIME=20000`
 The stop save matched the snapshot taken right after it (md5). The next start loaded it with the
 same date, company and seed. Autosaves: every 5 minutes of real time while the game runs
 (`gui.autosave_interval`), 6 kept (`max_num_autosaves`, rotating `autosave0..5.sav`). A paused
-game does not autosave, and nothing changes while it is paused. After a crash the newest save
-that `-q` accepts is loaded. A restore replaces the whole `save/` dir (rsync `--delete`), so the
-restored snapshot's newest save wins over newer local autosaves.
+game does not autosave, and nothing changes while it is paused. Seen over a 36-minute run with
+pause off: `autosave0` at 02:09:30, then one every ~5 minutes up to `autosave5`, then `autosave0`
+and `autosave1` were rewritten (never more than 6).
+
+**Crash:** a `kill -9` of the server makes `start.sh` exit (`OpenTTD exited on its own (code
+137)`) and the container runs its stop backup; the play since the last save is lost (at most the
+5-minute autosave interval). The next start loads the newest save `-q` accepts: with the newest
+save cut to 300 KB it logged `WARNING: prerestore.sav cannot be read (Internal error: liblzma
+returned error code); moving it to /game/openttd-data/broken.` and loaded `autosave0.sav`.
+
+**Restore:** a restore replaces the whole `save/` dir (rsync `--delete`), so the restored
+snapshot's newest save wins over newer local saves. Tested through the API
+(`POST /api/backups`, then `POST /api/backups/latest.0/restore`) on a running 2048x2048 map:
+snapshot at game date 1993-02-27, live date 1993-07-22 with a newer autosave and the stop save of
+the restore itself; after the restore (5 s to ready) the server loaded the snapshot's
+`prerestore.sav` at 1993-03-03, and the newer local saves were gone.
 
 ## Ports
 
@@ -169,7 +182,9 @@ restored snapshot's newest save wins over newer local autosaves.
 | `OPENTTD_PORT` (3979) | TCP | Game |
 | `OPENTTD_PORT` (3979) | UDP | LAN discovery and server info queries |
 
-Joining by address works with a different outside port (tested 13979 outside, 3979 inside). The
+Joining by address works with a different outside port (tested 13979 outside, 3979 inside).
+Two servers ran on one host at the same time (13979 to 3979, and 24242 mirrored) and each took its
+own client. The
 bipops-ui config mirrors the port anyway, so the port the server registers with the game
 coordinator (public listing) is the one players reach. From the test host (no port forward) the
 coordinator registered the server as `Behind NAT` and gave an invite code; players then go through
@@ -180,11 +195,16 @@ OpenTTD's STUN/TURN relay. A join through the public list or an invite code was 
 
 | Map | RSS after start | Notes |
 |-----|-----------------|-------|
-| 256x256 | ~31 MB | |
+| 256x256 | 31-33 MB | |
 | 2048x2048 | 147-163 MB | 4 s to generate, date running |
 | 4096x4096 | 286 MB | 18 s to generate (not offered) |
 
-An empty server uses well under 1% of a vCPU. OpenTTD simulates on one thread.
+An empty server uses well under 1% of a vCPU and ran 36 minutes (2048x2048, pause off) with one
+pid, no restart and RSS steady at ~104 MB after a reload. OpenTTD simulates on one thread.
+
+A clean first install from an empty volume (OpenGFX + OpenTTD download, check and swap, map,
+ready) worked three times in a row, ready 67-107 s after `docker run` (most of it the image's
+SteamCMD self-update).
 
 ## Testing
 
