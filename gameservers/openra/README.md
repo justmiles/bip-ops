@@ -54,7 +54,7 @@ them (`QueryMapRepository` off), so only the lobby maps above can be picked.
 | `OPENRA_SERVER_NAME` | `BipOps OpenRA Server` | `Server.Name`. The server removes `# @ : [ ] { } < > " \`` and tabs |
 | `OPENRA_PASSWORD` | (empty) | `Server.Password`. Empty: anyone with the address can join |
 | `OPENRA_MOTD` | `Welcome, have fun and good luck!` | Message of the day, shown in the lobby chat on join (one line, up to 500 characters) |
-| `OPENRA_MAP` | (empty) | Start map: a lobby map's title (`A Path Beyond`) or file name (`a-path-beyond`), any case. Empty or unknown: the server picks one. The lobby admin can change it |
+| `OPENRA_MAP` | (empty) | Start map: a lobby map's title (`Behind the Veil`) or file name (`behind-the-veil`), any case. Empty or unknown: the server picks one. The lobby admin can change it |
 | `OPENRA_ENABLE_SINGLEPLAYER` | `true` | `Server.EnableSingleplayer`: one player can start a match alone (against bots). `false` needs two humans |
 | `OPENRA_ENABLE_VOTE_KICK` | `true` | `Server.EnableVoteKick`: players can vote to kick a player |
 | `OPENRA_RECORD_REPLAYS` | `false` | `Server.RecordReplays`: a replay of every match in `Replays/` |
@@ -124,6 +124,27 @@ match when the last player left.
 | Empty lobby | ~0.5% of one core | ~175-200 MiB (server RSS ~198 MB) |
 | Match, 6 clients | ~11% | ~200 MiB, ~80 kbps out per client |
 | Match, 12 clients (8 players + 4 spectators) | ~15% | ~190 MiB, ~160 kbps out per client |
+
+## Tested (2026-12-31, JUST-135)
+
+On the image built from this commit (and the gate and restore again on `sha-577f43a`):
+
+- Clean installs from an empty volume, three in a row (ra, cnc, d2k) plus three earlier ra installs:
+  ready in 57-79 s at the 15 MB/s test write cap (~45-55 MB download each).
+- All three games started a match and took a player; two servers on one host (each on 1234 inside,
+  41234 and 41235 outside) were joined through their outside ports.
+- Every setting was seen on the running server through the test client: server name, password
+  (none: "Server requires a password", wrong: "Incorrect password"), message of the day, start map,
+  solo matches off ("This server requires at least two human players"), vote kick off ("vote kick
+  disabled"), replays on and the replay limit (an older file past the limit was deleted).
+- Stop: `docker stop -t 30` finished in 4-5 s, the game exited 231-329 ms after the stop request, the
+  stop backup took ~200 ms. A second start kept the replays and the same settings.
+- Backup + restore (`POST /api/backups`, `/api/backups/latest.0/restore`) brought deleted replays and
+  `motd.txt` back. A replay being written is backed up as far as it got.
+- A crash (`release-20250330` dies when a lobby admin starts while no client has loaded the map) was
+  relaunched by `start.sh` in 5 s; the container kept running and players could join again.
+- An empty server ran for 30 minutes without exiting.
+- `make verify GAMESERVER=openra VERIFY_ARGS="--port 1234"` passes.
 
 ## Docker run example
 
