@@ -53,7 +53,9 @@ the server log, which prints `<name> has connected. [<ID>]` when they join.
 |------|----------|---------|
 | 6567 | TCP + UDP | Game (TCP connect, UDP snapshots) and server info / LAN discovery |
 
-The socket console (`socketInput`, TCP 6859) is switched off at every start. A different outside
+The socket console (`socketInput`, TCP 6859) is switched off at every start. The server also
+listens on UDP 20151, its fixed LAN-discovery multicast port (`Vars.multicastPort`); it is not
+needed and not published, and two servers in their own containers do not clash on it. A different outside
 port works (tested `-p 16567:6567` and `-p 26567:6567`, both TCP and UDP, two servers on one host,
 each joined from outside the container).
 
