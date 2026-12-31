@@ -132,17 +132,18 @@ if the server is still running 3 s later.
 
 Ranks and team saves live in `ddnet-server.sqlite` (SQLite in WAL mode; the server waits forever
 on a lock rather than failing). The live file is never backed up directly. `ranks-copy.py` takes
-a consistent copy with SQLite's online backup API into `bipops-ranks/` once the server is ready
-and then every 10 minutes when the database changed, and again after every stop. Tested: 15
+a consistent copy with SQLite's online backup API into `bipops-ranks/` once the server is ready,
+then within 30 s of every change (the manager compares the database and WAL size and mtime every
+30 s; the copy takes well under a second for a small database), and again after every stop. Tested: 15
 copies taken while another connection committed 3000 rows all passed `quick_check` and
 `integrity_check`, and the server kept answering. A copy that differs from the one `start.sh`
 wrote last came from a restore: it replaces the live database at the next start (the replaced
 one goes to `/game/.ddnet-ranks-before-restore`).
 
 A stop with `docker stop -t 30`: game exited after 0.95 s, ranks copy written, stop backup 0.2 s,
-all done in 1.2 s. **A stop loses nothing.** A crash can lose ranks set since the last copy (at
-most 10 minutes). A backup via the API copies the latest ranks copy, so it too can miss the last
-10 minutes of ranks.
+all done in 1.2 s. **A stop loses nothing.** A backup taken while the server runs (every 10 minutes, or via the
+API) holds the ranks from at most ~30 s before it; a crash keeps the live database, which SQLite
+recovers.
 
 Tested: a rank row (`RankKeeper`, 42.50 on Tutorial) was answered by `/rank RankKeeper` in game,
 kept through a stop and start, and came back after it was deleted from the live database and the

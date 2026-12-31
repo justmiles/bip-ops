@@ -15,8 +15,8 @@ set -e
 #                                 backups hold
 #   .ranks-version                the newest DDNet version that used the ranks database
 #
-# Ranks copies: while the server runs, the copy loop takes a consistent copy with SQLite's
-# online backup API every 10 minutes when the database changed (the server waits on a lock
+# Ranks copies: while the server runs, the manager takes a consistent copy with SQLite's
+# online backup API within 30 s of every change (the server waits on a lock
 # forever instead of failing, so a copy never breaks it). After a stop the server has closed
 # the database and the copy is taken at once. A copy that differs from the one this script
 # wrote last came from a restore and becomes the live database at the next start.
@@ -123,8 +123,9 @@ copy_once() {
 SERVER_PID=""
 MANAGER_PID=""
 
-# Manager: ready line once the server answers an info request, then the player count every
-# 30 s (on change and every 10 minutes), and a ranks copy every 10 minutes when it changed.
+# Manager: ready line once the server answers an info request, then every 30 s the player count
+# (printed on change and every 10 minutes) and a ranks copy when the database changed. There is
+# no pre-backup hook, so a backup holds the copy from at most ~30 s before it.
 manager() {
   trap 'exit 0' TERM INT
   local info n last=-1 polls=0 stamp="" now
@@ -143,7 +144,7 @@ manager() {
       last="$n"
       polls=$((polls + 1))
     fi
-    if [ $((polls % 20)) -eq 1 ] && [ -f "$LIVE" ]; then
+    if [ -f "$LIVE" ]; then
       now=$(stat -c '%s %Y' "$LIVE" "$LIVE-wal" 2>/dev/null | tr '\n' ' ')
       if [ "$now" != "$stamp" ] || [ ! -f "$COPY" ]; then
         copy_once && stamp="$now"
