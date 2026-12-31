@@ -1,0 +1,35 @@
+game: OpenRCT2
+usewine: false
+usex: false
+# OpenRCT2 (GPL-3) comes from the project's GitHub releases, not Steam: install.sh downloads
+# the Ubuntu Noble build and checks it against GitHub's digest and the release's
+# sha256sums.txt. Players need the original RollerCoaster Tycoon 2 plus the free OpenRCT2
+# client; the server uses no original game files.
+steamid: 0
+# OpenRCT2's user data dir: the park (save/), autosaves, users and groups, the server key and
+# the park-version marker. config.ini holds the join password and plugin/ the admin
+# password; both are rewritten at every start and kept out of the snapshots, like the
+# caches OpenRCT2 rebuilds.
+backupdir: /game/openrct2-data
+backupexcludes:
+  - config.ini
+  - plugin/
+  - objects.idx
+  - scenarios.idx
+  - tracks.idx
+  - crash/
+  - desyncs/
+  - replay/
+  - chatlogs/
+  - serverlogs/
+configs: {}
+metrics:
+  strategy: http
+  interval: 30s
+  http:
+    # Our server plugin (plugin/bipops-server.js) answers on 127.0.0.1 only, from inside the
+    # game. Its first answer comes after the park is loaded and the server takes players,
+    # so it is also the ready signal. players = connected players, the server not counted.
+    port: 11780
+    path: /status
+    players_field: players

@@ -130,6 +130,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `openra` | ✗ | ✗ | Native self-contained .NET 6, one GitHub release AppImage per game (`steamid: 0`), no world, settings file read before the command line | Pinned release + sha256 per AppImage with the release's .zsync SHA-1 as a second check, AppImage unpacked with its own runtime and cut to the server's files, password kept off the command line in the game's own settings file, ready and players from the game's LAN query (`openra-info.py`), in-container relaunch after a crash |
 | `hypersomnia` | ✗ | ✗ | Native C++, newest signed AppImage from hypersomnia.io at each start (`steamid: 0`), no world, settings in JSON files that a runtime file overrides | SSH-signature check of a download (`ssh-keygen -Y verify`, pinned key), JSON written with an encoder and the game's own env vars stripped, "latest change wins" between the site and the in-game panel (`hypersomnia-config.py`), ready and players from the game's signed UDP heartbeat (`hypersomnia-info.py`), relaunch after an admin restart |
 | `hurrycurry` | ✗ | ✗ | Native Rust, built from the tagged upstream source in a Dockerfile stage with a BipOps patch (`steamid: 0`, no install.sh), WebSocket game port, scoreboard JSON only, exits at once on TERM | Upstream server patched (`server.patch`) and its source offered in the MOTD (AGPL section 13), settings as an argument array, ready and players (chefs plus spectators, bots excluded) from a stdlib WebSocket client that reads what the game reads before it joins (`hurrycurry-info.py`), mawk log filter that drops the probe's own connection lines |
+| `openrct2` | ✗ | ✗ | Native C++, GitHub release tarball cut down for headless (`steamid: 0`), plugin API instead of a console, no save on TERM | sha256 from GitHub's asset digest and the release's sha256sums.txt, release cut down and object images stripped, empty starting park made by a single-player plugin run, ini values escaped like the game's own writer, `local` server plugin on 127.0.0.1 for status/save/admin claim (strategy `http`), save inside an `interval.tick` hook, https park link pinned to a checked public address |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -993,6 +994,20 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   changes breakdowns/disasters on a loaded map, inflation is refused in network games. Saves are written in place:
   `openttd -q <save>` reads a whole save and fails on a cut one. A second OpenTTD with `-v null:ticks=2000000000 -s null
   -m null -n host:port` joins as a real client for join, password, slot and count tests. Player text lines start with U+200E.
+- **OpenRCT2 (`gameservers/openrct2`, JUST-136)**: headless `openrct2-cli` runs with no RollerCoaster Tycoon files and
+  never loads object images (`ImageTable::ReadJson` skips them), so object image data can be stripped. Headless allows
+  only opening a park (no editor, no title): a new park is made by a single-player run with a plugin that edits a park
+  (`openrct2-cli <park> --headless`, `network.mode === 'none'`, game state freely mutable). Game actions from a plugin
+  run on the NEXT tick (callbacks too): sequence steps one per `interval.tick`. The stdin console is a REPL that only
+  starts on a TTY; stdout is block-buffered without one (use `stdbuf -oL`). In a server, `context.saveGame` throws
+  "Game state is not mutable" except inside a mutable hook (`interval.tick`, `interval.day`). Headless servers list
+  the server itself in `network.players`. Plugin type `local` is never sent to clients. `openrct2-cli join --headless`
+  connects TCP but never authenticates (no usable headless client): test joins with ~/scratch/j136/tools/rct2bot.py
+  (packet header `ORT2` v2, RSA-SHA256 token signature, PKCS1 PEM pubkey). Surface `ownership` 0x02 = land owned in 0.5
+  (not RCT2's 0x20). A park entrance's `direction` is the way guests walk IN and it needs a path on both sides; a peep
+  spawn's direction points at the map edge (guests walk the reverse). Shrinking the map (`mapchangesize`) drops spawns
+  on removed tiles. `parkinfo objects <file>` aborts (core dump) on a cut file: `ulimit -c 0` first. Default group of
+  new players is Spectator (chat only).
 - **Mindustry (`gameservers/mindustry`) runs Java under `-Xrs` with TERM/INT blocked.** A TERM ends the server at
   once (exit 143, no save, no output); with the signals blocked (perl `sigprocmask`) and `-Xrs` (the JVM installs no
   handler of its own for them) `bip-stop-game`'s TERM is ignored and the trap's console save runs. Its console `js <expr>` (Rhino, with

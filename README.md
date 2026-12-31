@@ -119,6 +119,7 @@ Currently, BipOps supports the following games:
 - [**OpenRA (Red Alert, Tiberian Dawn, Dune 2000)**](./gameservers/openra/README.md)
 - [**Hypersomnia**](./gameservers/hypersomnia/README.md)
 - [**Hurry Curry!**](./gameservers/hurrycurry/README.md)
+- [**OpenRCT2 (RollerCoaster Tycoon 2)**](./gameservers/openrct2/README.md)
 
 Each game has its own configuration and management scripts.
 
