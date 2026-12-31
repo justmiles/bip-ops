@@ -11,10 +11,12 @@
 #                                              from the environment, never from argv), as
 #                                              an SRP verifier the way the engine stores it;
 #                                              a new account gets the engine's default_privs
-#   luanti-db.py wal <file.sqlite>             put a database (created if missing) in WAL mode,
-#                                              with the server stopped. The engine never sets
-#                                              a journal mode, so it keeps WAL; then a copy
-#                                              (a reader) never blocks the server's writes
+#   luanti-db.py wal <file.sqlite>             put an existing database in WAL mode, with the
+#                                              server stopped. The engine never sets a journal
+#                                              mode, so it keeps WAL; then a copy (a reader)
+#                                              never blocks the server's writes. Never create
+#                                              the file: the engine makes its tables only when
+#                                              the file does not exist yet
 #   luanti-db.py reset-privs <auth.sqlite> <name>
 #                                              set an existing account's privileges back to
 #                                              default_privs (an admin name that was removed:
@@ -106,7 +108,7 @@ def set_admin(path, name):
 
 
 def wal(path):
-    con = sqlite3.connect(path, timeout=30)
+    con = sqlite3.connect("file:%s?mode=rw" % path, uri=True, timeout=30)
     try:
         mode = con.execute("PRAGMA journal_mode=WAL").fetchone()[0]
     finally:
@@ -131,7 +133,22 @@ def check(path, full=True):
     return True
 
 
+# A database still in rollback-journal mode (a new world's first session) blocks the server's
+# commits while it is copied, and the engine gives up after 3 s: copy only small ones.
+MAX_ROLLBACK_COPY = 64 * 1024 * 1024
+
+
+def is_wal(path):
+    with open(path, "rb") as f:
+        header = f.read(20)
+    return len(header) == 20 and header[18] == 2 and header[19] == 2
+
+
 def copy(src, dst):
+    if not is_wal(src) and os.path.getsize(src) > MAX_ROLLBACK_COPY:
+        print("luanti-db: %s is not in WAL mode yet and too big to copy safely; skipped until the next start"
+              % src, file=sys.stderr)
+        return False
     source = sqlite3.connect("file:%s?mode=ro" % src, uri=True, timeout=30)
     dest = sqlite3.connect(dst)
     try:

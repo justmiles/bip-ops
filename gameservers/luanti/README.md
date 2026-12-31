@@ -194,9 +194,13 @@ backups hold `bipops-save/*.sqlite` instead (the same approach as Vintage Story)
   place. A backup therefore holds the databases as of at most ~5 minutes before it.
 - **WAL mode.** The engine never sets a journal mode, so its databases use SQLite's rollback
   journal, where a reader blocks the writer's commit, and the engine gives up on a database locked
-  for more than 3 s (`BUSY_FATAL_TRESHOLD`). `start.sh` puts the four databases in WAL mode before
+  for more than 3 s (`BUSY_FATAL_TRESHOLD`). `start.sh` puts the existing databases in WAL mode before
   every launch (`luanti-db.py wal`; the mode is stored in the file and the engine keeps it), so a
-  copy never blocks the server. See Stop for measured copy times.
+  copy never blocks the server. See Stop for measured copy times. It never creates a database
+  file: the engine makes its tables only in a file it creates itself (an empty pre-made file
+  aborted a new world with `no such table: entries`). So a new world's first session runs in the
+  engine's default mode, and until its next start the loop skips copying a database over 64 MB
+  in that mode (the backup then holds the copy from the ready line).
 - After a clean stop no journal is left, so the copies are hard links (instant). The next start
   turns them back into separate files before the server opens the world. After a crash (journal
   left) the stop takes SQLite copies instead.

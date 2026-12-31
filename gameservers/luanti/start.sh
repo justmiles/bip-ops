@@ -14,8 +14,8 @@ set -e
 #                          directly: a copy taken mid-write could be damaged)
 #   bipops-save/           consistent copies of those databases, the ones the backups hold
 #
-# WAL: start.sh puts the four databases in WAL mode before every launch (the engine never sets a
-# journal mode and keeps it). In the engine's default rollback-journal mode a reader blocks the
+# WAL: start.sh puts the existing databases in WAL mode before every launch (the engine never
+# sets a journal mode and keeps it; a new world's are converted at its next start). In the engine's default rollback-journal mode a reader blocks the
 # server's commits: copying a 40 MB map made the server log "locked for 250 ms; this causes
 # lag", and the engine gives up on a database locked for 3 s. In WAL mode the copy never blocks.
 #
@@ -219,13 +219,14 @@ fi
 printf '%s' "$ADMIN" >"$DATA/.bipops-admin"
 
 # --- WAL mode -------------------------------------------------------------------------
-# Only with the SQLite backends (all four, as BipOps makes every world); created empty if
-# missing, the engine adds its tables.
-if [ "$(sed -n 's/^[[:space:]]*backend[[:space:]]*=[[:space:]]*\([a-z0-9]*\).*/\1/p' "$WORLD/world.mt" | tail -n 1)" == sqlite3 ]; then
-  for db in map players auth mod_storage; do
+# Only databases that exist: the engine makes its tables only in a file it creates itself
+# (an empty file made here aborted a new world with "no such table: entries"). A new world's
+# databases are converted at its next start; until then the copy loop skips a big one.
+for db in map players auth mod_storage; do
+  if [ -s "$WORLD/$db.sqlite" ]; then
     python3 -I "$DB_TOOL" wal "$WORLD/$db.sqlite" || log "WARNING: could not put $db.sqlite in WAL mode."
-  done
-fi
+  fi
+done
 
 # --- minetest.conf ----------------------------------------------------------------------
 PORT=$(uint "${LUANTI_PORT:-30000}" 30000 1 65535)
