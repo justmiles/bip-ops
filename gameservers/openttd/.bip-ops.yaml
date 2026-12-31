@@ -1,0 +1,24 @@
+game: OpenTTD
+usewine: false
+usex: false
+# OpenTTD (GPL-2) and its OpenGFX base graphics (GPL-2) come from the project's own CDN,
+# cdn.openttd.org, not Steam: install.sh downloads both at every start and checks each file's
+# sha256 from the release's manifest.yaml.
+steamid: 0
+# The saves (our exit saves + autosave/) and the world-version marker. The install, the config
+# files (they hold the passwords) and OpenGFX live elsewhere and are rebuilt per start.
+backupdir: /game/openttd-data
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh asks the console for server_info every 30 s and its output filter prints this
+    # line from "Current/maximum clients: N/ M" (on change and every 10 minutes). Player text
+    # (chat, names in join lines) always starts after U+200E, so it cannot fake the line.
+    count_pattern: '^\[bipops\] Players online: (\d+)$'
+  ready:
+    # Printed once the console answers server_info, which it does only after the map is
+    # generated or loaded and the server takes clients ("Listening on ... (IPv4)" comes
+    # before the map generation and is too early).
+    log_pattern: '^\[bipops\] OpenTTD server ready'

@@ -123,6 +123,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `factorio` | ✗ | ✗ | Native, vendor download (`steamid: 0`), JSON settings, saves on TERM | Checked download with sha256 and atomic swap, `stable` channel with a never-older-than-the-world guard, write-data outside the install, RCON with a per-launch password file |
 | `vintagestory` | ✗ | ✗ | Native .NET, vendor download (`steamid: 0`), SQLite (WAL) world, saves on TERM | .NET runtime picked from the build's `runtimeconfig.json` and installed per channel with sha512, `stable` that never crosses a minor version, JSON settings merged in place with `jq`, consistent online copies of a live SQLite world for the backup, admins via console FIFO |
 | `luanti` | ✗ | ✗ | Native C++, engine built from the tagged source in a Dockerfile stage, game from ContentDB (`steamid: 0`), four SQLite (rollback journal) databases, saves on TERM | Engine pinned by tag + commit in the image, game download checked with ContentDB's sha256, settings file rewritten per start with line-safe values, admin account pre-created with an SRP verifier so the name cannot be claimed, mawk log filter that turns the server's player list into a `count_pattern` line |
+| `openttd` | ✗ | ✗ | Native C++, vendor CDN download (`steamid: 0`), console on a FIFO, no save on TERM | sha256 from the release manifest with atomic swap, ini keys set in place with line-safe values (`ini-set.py`), console commands paced one at a time (stdio-buffered stdin), stop by console `save` + `quit`, newest readable save picked with `openttd -q`, player count polled from `server_info` |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -973,6 +974,19 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   (5.10 also needs `enable_shaders=false`); it proves joins, passwords, slot limits and the player count. A
   test-only world mod (`world/worldmods/<mod>`, copied in with `docker cp`, removed afterwards) can log
   `core.settings` values and player state to read settings back on the running server.
+- **OpenTTD (`gameservers/openttd`, JUST-134)**: generic Linux build and OpenGFX from `cdn.openttd.org` (`latest.yaml`
+  per category, `manifest.yaml` per release with sha256). Parse those YAML files with awk: the image's `yq` is the Python
+  jq wrapper (no `strenv`) and reads `16.0` as a number. With `-c <dir>/openttd.cfg` that dir is OpenTTD's personal dir.
+  **SIGTERM exits without a save**: run it TERM-blocked and send console `save <name>`, then `quit`; "Map successfully
+  saved" is printed before the threaded save is written, and `quit` waits for it. The dedicated console reads stdin with
+  `select()` + `fgets()`, so of two lines written together the second waits in stdio's buffer until the next write:
+  send one command at a time and nudge with empty lines (a no-op) until the reply shows. `Listening on ... (IPv4)` comes
+  before map generation; the first answer to console `server_info` comes after it. OpenTTD reads `private.cfg` and
+  `secrets.cfg` only when `openttd.cfg` has `[version] ini_version` >= 1, so on a first start the join password must also go
+  into `openttd.cfg` (OpenTTD moves it at exit). Game settings live in the save: `setting <name> <value>` on the console
+  changes breakdowns/disasters on a loaded map, inflation is refused in network games. Saves are written in place:
+  `openttd -q <save>` reads a whole save and fails on a cut one. A second OpenTTD with `-v null:ticks=2000000000 -s null
+  -m null -n host:port` joins as a real client for join, password, slot and count tests. Player text lines start with U+200E.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

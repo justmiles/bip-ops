@@ -112,6 +112,7 @@ Currently, BipOps supports the following games:
 - [**Factorio**](./gameservers/factorio/README.md)
 - [**Vintage Story**](./gameservers/vintagestory/README.md)
 - [**Luanti (Minetest)**](./gameservers/luanti/README.md)
+- [**OpenTTD**](./gameservers/openttd/README.md)
 
 Each game has its own configuration and management scripts.
 
