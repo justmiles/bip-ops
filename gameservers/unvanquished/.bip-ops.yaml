@@ -1,0 +1,35 @@
+game: Unvanquished
+usewine: false
+usex: false
+# The project's official release zip from GitHub (code GPL, media CC BY-SA), not Steam:
+# install.sh downloads the pinned version once, checks its pinned sha512 (and the release's
+# .sha512sum file) and keeps only the Linux server and the packages it needs. Of the eleven stock
+# maps only the eight with licences that allow paid hosting are installed (no chasm, perseus or
+# yocto; see install.sh).
+steamid: 0
+# The server's home dir: game records (game/games.log, game/stats), bans and registered names
+# (game/admin.dat). server.cfg holds the join password and is rewritten at every start; the bot
+# navigation meshes, the extracted game logic and the engine's own logs are made again at start.
+backupdir: /game/unvanquished-data
+backupexcludes:
+  - config/
+  - pkg/
+  - maps/
+  - crashdump/
+  - "*.nexe"
+  - "*.nacl_loader.log"
+  - daemon.log
+  - lock-server
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh asks the server for its info over UDP every 30 s (the request the server browser
+    # sends) and prints this line from the reply: connected players, bots not counted (the
+    # engine counts them separately). Server output starting with "[bipops" is indented by
+    # start.sh, so player names and chat cannot fake it.
+    count_pattern: '^\[bipops\] Players online: (\d+)$'
+  ready:
+    # Printed once the server answers that request with a map loaded, on the configured port.
+    log_pattern: '^\[bipops\] Unvanquished server ready'

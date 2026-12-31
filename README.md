@@ -117,6 +117,7 @@ Currently, BipOps supports the following games:
 - [**DDNet (Teeworlds)**](./gameservers/ddnet/README.md)
 - [**Xonotic**](./gameservers/xonotic/README.md)
 - [**OpenRA (Red Alert, Tiberian Dawn, Dune 2000)**](./gameservers/openra/README.md)
+- [**Unvanquished**](./gameservers/unvanquished/README.md) (eight of the eleven stock maps)
 
 Each game has its own configuration and management scripts.
 
