@@ -997,6 +997,15 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   test client can be built from `server-release.jar` itself (`net.connect`, own StreamBegin/StreamChunk assembly,
   `Call.connectConfirm` after `NetworkIO.loadWorld`); `net.pingHost` reads back name, description, map, wave and
   limit. Autosaves only tick while the game is playing (not while `autoPause` holds an empty server).
+- **Space Station 14 (JUST-370) stopped at the licence check, not built.** The official build
+  (`https://wizards.cdn.spacestation14.com/fork/wizards/manifest`: per build, client zip + per-platform server zips with
+  sha256; no account needed) is fine technically (.NET 10, `Robust.Server`, `build.json` points the launcher at the CDN
+  client). The server zip holds only MIT code and YAML data, but the client zip (build b344fc7, 2026-12-21) has 59 RSI
+  textures (`.rsic` are PNGs with the RSI JSON in a `robusttoolbox_rsic_meta` tEXt chunk: grep `"license"`) and ~72
+  `attributions.yml` entries (lobby music, lobby screens, parallaxes, voices, effects) under CC-BY-NC(-SA). The server's
+  own prototypes select some of them (`SoundCollections/lobby.yml`, `lobbyscreens.yml`), and upstream's README says
+  NC assets "will need to be removed if you wish to use this project commercially". Paid hosting needs an owner
+  decision first (stock build, or a fork without NC assets plus a self-hosted client zip).
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
