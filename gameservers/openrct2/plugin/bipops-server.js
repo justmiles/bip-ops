@@ -1,6 +1,6 @@
 // BipOps server plugin (type "local": it runs only on this server and is never sent to players).
-// start.sh copies this file into the server's plugin dir at every start and replaces
-// BIPOPS_CFG with the settings as one JSON object (port, gamePort, saveName, adminPassword,
+// start.sh copies this file into the server's plugin dir at every start and replaces the
+// placeholder on the "var cfg" line with the settings as one JSON object (port, gamePort, saveName, adminPassword,
 // defaultGroup). It answers on 127.0.0.1 only (OpenRCT2 lets plugins listen on localhost only):
 //   GET /status -> {"players": N, "park": "...", "ticks": T}  N = connected players, the server
 //                  not counted; T = game ticks since the park began (shows a restart resumed it)

@@ -131,9 +131,13 @@ umask 022
 
 # --- Our plugin only (players' plugins are not offered) -----------------------------------
 find "$DATA/plugin" -mindepth 1 -delete
-CFG=$(jq -cn --argjson port "$API_PORT" --argjson gamePort "$PORT" --arg admin "$ADMIN_PASSWORD" \
+# ASCII-only JSON (-a): jq would leave U+2028/U+2029 raw, and JavaScript ends a line there, so a
+# setting holding one could escape its string. Only the "var cfg = BIPOPS_CFG;" line is replaced.
+CFG=$(jq -acn --argjson port "$API_PORT" --argjson gamePort "$PORT" --arg admin "$ADMIN_PASSWORD" \
   --argjson group "$DEFAULT_GROUP" '{port: $port, gamePort: $gamePort, saveName: "bipops-park", adminPassword: $admin, defaultGroup: $group}')
-CFG="$CFG" perl -pe 's/\bBIPOPS_CFG\b/$ENV{CFG}/' /gameservers/openrct2/plugin/bipops-server.js >"$DATA/plugin/bipops-server.js"
+CFG="$CFG" perl -pe '$n += s/^(\s*var cfg = )BIPOPS_CFG;$/$1$ENV{CFG};/; END { exit($n == 1 ? 0 : 1) }' \
+  /gameservers/openrct2/plugin/bipops-server.js >"$DATA/plugin/bipops-server.js" ||
+  { log "ERROR: could not write the settings into the server plugin."; exit 1; }
 chmod 600 "$DATA/plugin/bipops-server.js"
 
 # --- Pick the park ------------------------------------------------------------------------
