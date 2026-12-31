@@ -1,0 +1,25 @@
+game: DDNet
+usewine: false
+usex: false
+# DDNet's native Linux build from ddnet.org (zlib licence; data CC-BY-SA and other free
+# licences), not Steam: install.sh downloads it at every start and checks its sha256 from
+# ddnet.org/downloads/sha256sums.txt.
+steamid: 0
+# bipops-ranks/ (the consistent copy of the ranks database start.sh keeps) and the version
+# marker. The server's user dir (live SQLite database with -wal/-shm, and the generated config
+# with the passwords) is left out: a copy of the live file taken mid-write could be damaged.
+backupdir: /game/ddnet-data
+backupexcludes:
+  - ddnet/
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh asks the server for its info over UDP every 30 s (the request the in-game server
+    # browser sends) and prints this line from the reply's client count, on change and every 10
+    # minutes. Every line the server prints starts with a timestamp, so player text cannot fake it.
+    count_pattern: '^\[bipops\] Players online: (\d+)$'
+  ready:
+    # Printed once the server answers that info request: the map is loaded and it takes players.
+    log_pattern: '^\[bipops\] DDNet server ready'

@@ -125,6 +125,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `luanti` | ✗ | ✗ | Native C++, engine built from the tagged source in a Dockerfile stage, game from ContentDB (`steamid: 0`), four SQLite (rollback journal) databases, saves on TERM | Engine pinned by tag + commit in the image, game download checked with ContentDB's sha256, settings file rewritten per start with line-safe values, admin account pre-created with an SRP verifier so the name cannot be claimed, mawk log filter that turns the server's player list into a `count_pattern` line |
 | `openttd` | ✗ | ✗ | Native C++, vendor CDN download (`steamid: 0`), console on a FIFO, no save on TERM | sha256 from the release manifest with atomic swap, ini keys set in place with line-safe values (`ini-set.py`), console commands paced one at a time (stdio-buffered stdin), stop by console `save` + `quit`, newest readable save picked with `openttd -q`, player count polled from `server_info` |
 | `mindustry` | ✗ | ✗ | Java (devbox OpenJDK 25), GitHub release jar (`steamid: 0`), console on a FIFO, no save on TERM | sha256 from GitHub's release asset `digest`, free text passed to the console through files read by a `js` call (no command or log line injection), player count from a nonce-tagged `js` reply, stop by console `save` + `exit` with TERM blocked and `-Xrs`, newest loadable save picked with console `load` |
+| `ddnet` | ✗ | ✗ | Native C++, ddnet.org download (`steamid: 0`), SQLite (WAL) ranks, clean exit on the first TERM | sha256 from the site's `sha256sums.txt`, config written as escaped quoted console commands (`ddnet-config.py`), ready and player count from the game's own UDP info request (`ddnet-info.py`), consistent online copies of a live SQLite database |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -997,6 +998,21 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   test client can be built from `server-release.jar` itself (`net.connect`, own StreamBegin/StreamChunk assembly,
   `Call.connectConfirm` after `NetworkIO.loadWorld`); `net.pingHost` reads back name, description, map, wave and
   limit. Autosaves only tick while the game is playing (not while `autoPause` holds an empty server).
+- **DDNet (`gameservers/ddnet`, JUST-141)**: Linux build from `https://ddnet.org/downloads/` (no GitHub releases;
+  `update.ddnet.org/update.json` lists versions newest first, `sha256sums.txt` the checksums). The server reads
+  `autoexec_server.cfg` from its user dir (`$XDG_DATA_HOME/ddnet`) before `data/`; the stock one turns on cheats and
+  adds a shutdown vote, so `install.sh` deletes it. Config lines are console commands: split at `;` outside quotes,
+  `#` comments, only `\"` and `\\` escape inside quotes, 511-byte command buffer. With no `sv_rcon_password` the
+  server makes one up and prints it in a box: always set one. **`sv_team` set in the config is lost**: with
+  `sv_ddrace_tune_reset 1` every map load forces it to 1, then runs `sv_reset_file`, so put it in `reset.cfg`. Game
+  settings (`CFGFLAG_GAME`) are read-only while a map runs. The first SIGTERM shuts down cleanly in ~0.2 s and resets the
+  handler: a second TERM kills it, so do not re-TERM a server `bip-stop-game` already signalled. The extended info
+  request (`"xe"` + 2 token bytes + `\xff\xff`, then `\xff\xff\xff\xffgie3` + 1 byte; reply `iext`) counts all
+  clients exactly; the vanilla `gie3` caps at 16. **The real client runs headless** for join tests: the release's
+  `DDNet` under Xvfb with `LIBGL_ALWAYS_SOFTWARE=1 gfx_backend OpenGL snd_enable 0`, the image already has the libs;
+  `cl_input_fifo <path>` drives its console (`rcon_auth`, `rcon`, `callvote option "<vote>"`, `say /rank x`). A
+  command-line `connect` sends no password; set `password` then `connect` the same address again. `sv_input_fifo` gives
+  a test server instance a console (`sv_team` with no value prints `Value: N`). `map_render` renders maps to PNG.
 - **Space Station 14 (JUST-370) stopped at the licence check, not built.** The official build
   (`https://wizards.cdn.spacestation14.com/fork/wizards/manifest`: per build, client zip + per-platform server zips with
   sha256; no account needed) is fine technically (.NET 10, `Robust.Server`, `build.json` points the launcher at the CDN
