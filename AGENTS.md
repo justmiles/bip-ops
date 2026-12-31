@@ -128,7 +128,6 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `ddnet` | ✗ | ✗ | Native C++, ddnet.org download (`steamid: 0`), SQLite (WAL) ranks, clean exit on the first TERM | sha256 from the site's `sha256sums.txt`, config written as escaped quoted console commands (`ddnet-config.py`), ready and player count from the game's own UDP info request (`ddnet-info.py`), consistent online copies of a live SQLite database |
 | `xonotic` | ✗ | ✗ | Native DarkPlaces, pinned release zip from dl.xonotic.org (`steamid: 0`), console on a FIFO, no save on TERM | Pinned version + sha512 with a resumable 1.24 GB download and a partial unzip, config as escaped console commands with `$` doubled, stop by console `quit` with TERM ignored, ready and players (clients minus bots) from the engine's `getinfo` reply, ban list kept outside the engine through a nonce-tagged console `echo` |
 | `openra` | ✗ | ✗ | Native self-contained .NET 6, one GitHub release AppImage per game (`steamid: 0`), no world, settings file read before the command line | Pinned release + sha256 per AppImage with the release's .zsync SHA-1 as a second check, AppImage unpacked with its own runtime and cut to the server's files, password kept off the command line in the game's own settings file, ready and players from the game's LAN query (`openra-info.py`), in-container relaunch after a crash |
-| `unvanquished` | ✗ | ✗ | Native Daemon engine (game logic in its NaCl sandbox), pinned GitHub release zip (`steamid: 0`), no world, quits on TERM | Pinned version + sha512 with per-package md5 from the release's `pkg/md5sums`, only an allowlist of map packages installed (licence), rotation via per-map `g_nextMap` configs, ready and players from `getinfo` (`clients` excludes bots), moved-port guard from the engine's own socket log line |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -1036,12 +1035,12 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   waive NC for gameplay media and official releases. The server binary has no `voxygen` string, so a server could
   run from `veloren-server-cli` + `assets/{common,server,world}` without the NC files, but players' own clients
   play them. Paid hosting needs an owner decision first. auth.veloren.net publishes no rules for other servers.
-- **Unvanquished (`gameservers/unvanquished`, JUST-371)**: GitHub release `v0.56.2` has one `unvanquished_<v>.zip`
+- **Unvanquished (JUST-371, dropped)**: **dropped by owner decision on 2026-12-31** because three stock maps carry non-commercial files (licence only; the build and join tests worked). `gameservers/unvanquished` was removed; the code is in git history (commits `940c895`, `b1048d0`). Findings kept for reference: GitHub release `v0.56.2` has one `unvanquished_<v>.zip`
   (627 MB, ~15 s here; `.sha512sum` next to it) holding per-system engine zips (`linux-amd64.zip`: `daemonded`,
   `nacl_helper_bootstrap`, `nacl_loader`, `irt_core-amd64.nexe` are all the server needs) and `pkg/*.dpk` (zip files,
   each listed in `pkg/md5sums`). **Licence: three stock maps carry non-commercial files** (`map-perseus` and `map-yocto`
   ship Lunaran's q4power textures, "You MAY NOT commercially exploit"; `map-chasm` a CC BY-NC sound), so only the
-  other eight map dpks are installed (owner decision, test build). That keeps the version match: the server's pure
+  other eight map dpks were installed in the test build. That keeps the version match: the server's pure
   list (`sv_paks`) names only what it loads, and a real 0.56.2 client with all eleven maps joins and follows map
   changes. A map loads only from its `map-<name>` dpk (a loose `maps/x.bsp` in the homepath gives `Can't find map`),
   and `callvote map <x>` checks the map exists. The engine also searches `<homepath>/pkg`: keep it empty. **The stock
