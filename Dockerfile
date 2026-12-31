@@ -44,6 +44,36 @@ RUN cmake -S /src -B /build -G Ninja \
     /opt/luanti/share/applications /opt/luanti/share/icons \
   && /opt/luanti/bin/luantiserver --version
 
+# Build the Hurry Curry! server and its game data from the tagged upstream source
+# (gameservers/hurrycurry). The project publishes no checksummed server download a script can
+# fetch (Codeberg's release API answered 403 to curl; its own Docker setup builds from source
+# too). The tag is
+# checked against its commit, so a moved tag fails the build. Built without the mDNS, UPnP
+# and public registry features. The recipe data is generated with node, as upstream's
+# makefile does (data/recipes/*.yaml).
+FROM rust:1.95.0-bookworm AS hurrycurry-builder
+ARG HURRYCURRY_VERSION=v3.1.2
+ARG HURRYCURRY_COMMIT=95c59556ac03c4bc8cc9f4c56a02c87c99a5bde3
+RUN apt-get update && apt-get install -y --no-install-recommends nodejs && rm -rf /var/lib/apt/lists/*
+RUN git clone --depth 1 --branch "${HURRYCURRY_VERSION}" https://codeberg.org/hurrycurry/hurrycurry.git /src \
+  && test "$(git -C /src rev-parse HEAD)" = "${HURRYCURRY_COMMIT}"
+WORKDIR /src
+# BipOps change to the server (AGPL-3.0: the source is offered to players in the lobby,
+# see gameservers/hurrycurry/README.md): the WebSocket handshake gets a time limit in the
+# connection's own task, so one stalled connection no longer blocks every join.
+COPY gameservers/hurrycurry/server.patch /tmp/server.patch
+RUN git apply /tmp/server.patch
+RUN HURRYCURRY_DISTRIBUTION=bipops cargo build --release --locked --no-default-features --bin hurrycurry-server
+RUN mkdir -p /opt/hurrycurry/bin \
+  && echo > data/recipes/none.yaml \
+  && node data/recipes/default.js > data/recipes/default.yaml \
+  && sed --file=data/recipes/anticurry.sed < data/recipes/default.yaml > data/recipes/anticurry.yaml \
+  && cp -r data /opt/hurrycurry/data \
+  && rm -f /opt/hurrycurry/data/recipes/*.js /opt/hurrycurry/data/recipes/*.sed \
+  && cp COPYING /opt/hurrycurry/COPYING \
+  && strip -o /opt/hurrycurry/bin/hurrycurry-server target/release/hurrycurry-server \
+  && /opt/hurrycurry/bin/hurrycurry-server --version
+
 FROM ubuntu:noble
 
 RUN userdel -r ubuntu && useradd --create-home bipops
@@ -165,6 +195,7 @@ COPY --from=svc-metrics-builder /svc-metrics /usr/bin/svc-metrics
 COPY --from=winecon-builder /winecon.exe /usr/lib/bipops/winecon.exe
 COPY --from=noterm-builder /noterm.so /usr/lib/bipops/noterm.so
 COPY --from=luanti-builder /opt/luanti /opt/luanti
+COPY --from=hurrycurry-builder /opt/hurrycurry /opt/hurrycurry
 
 # S6 settings
 # S6_CMD_RECEIVE_SIGNALS: docker stop's TERM goes to bip-ops, which saves the

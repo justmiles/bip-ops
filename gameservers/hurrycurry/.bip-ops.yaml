@@ -1,0 +1,25 @@
+game: Hurry Curry!
+usewine: false
+usex: false
+# Hurry Curry! (AGPL-3.0-only code and data; models, sounds, music and fonts under CC0, CC-BY,
+# CC-BY-SA and OFL), not on Steam: the server and its game data are built into the image from
+# the tagged upstream source (Dockerfile stage hurrycurry-builder, /opt/hurrycurry). No
+# install.sh: nothing is downloaded at start.
+steamid: 0
+# The server's XDG data dir: hurrycurry/scoreboards.json, the best scores per map.
+backupdir: /game/hurrycurry-data
+backupexcludes:
+  - "*~"
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh connects to the game port every 30 s (hurrycurry-info.py, the packets the game
+    # client reads before it joins) and prints this line from the server's own player list:
+    # players of class chef (people); bots and customers are not counted. Server output
+    # starting with "[bipops" is indented by start.sh, so player text cannot fake it.
+    count_pattern: '^\[bipops\] Players online: (\d+)$'
+  ready:
+    # Printed once the server answers that connection: it takes players on its game port.
+    log_pattern: '^\[bipops\] Hurry Curry! server ready'

@@ -129,6 +129,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `xonotic` | ✗ | ✗ | Native DarkPlaces, pinned release zip from dl.xonotic.org (`steamid: 0`), console on a FIFO, no save on TERM | Pinned version + sha512 with a resumable 1.24 GB download and a partial unzip, config as escaped console commands with `$` doubled, stop by console `quit` with TERM ignored, ready and players (clients minus bots) from the engine's `getinfo` reply, ban list kept outside the engine through a nonce-tagged console `echo` |
 | `openra` | ✗ | ✗ | Native self-contained .NET 6, one GitHub release AppImage per game (`steamid: 0`), no world, settings file read before the command line | Pinned release + sha256 per AppImage with the release's .zsync SHA-1 as a second check, AppImage unpacked with its own runtime and cut to the server's files, password kept off the command line in the game's own settings file, ready and players from the game's LAN query (`openra-info.py`), in-container relaunch after a crash |
 | `hypersomnia` | ✗ | ✗ | Native C++, newest signed AppImage from hypersomnia.io at each start (`steamid: 0`), no world, settings in JSON files that a runtime file overrides | SSH-signature check of a download (`ssh-keygen -Y verify`, pinned key), JSON written with an encoder and the game's own env vars stripped, "latest change wins" between the site and the in-game panel (`hypersomnia-config.py`), ready and players from the game's signed UDP heartbeat (`hypersomnia-info.py`), relaunch after an admin restart |
+| `hurrycurry` | ✗ | ✗ | Native Rust, built from the tagged upstream source in a Dockerfile stage with a BipOps patch (`steamid: 0`, no install.sh), WebSocket game port, scoreboard JSON only, exits at once on TERM | Upstream server patched (`server.patch`) and its source offered in the MOTD (AGPL section 13), settings as an argument array, ready and players (chefs plus spectators, bots excluded) from a stdlib WebSocket client that reads what the game reads before it joins (`hurrycurry-info.py`), mawk log filter that drops the probe's own connection lines |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -1111,6 +1112,17 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `--connect <addr>,0x<server key>` plus `user/.keys/server_passwords.json` (`[{"key":"0x..","password":".."}]`) for a
   password, nickname via `user/conf.d/*.json`. Its account id is `key_<hex>` from its log ("Connecting as ...").
   Xvfb `-fbdir` gives screenshots (XWD). Helper: `~/scratch/j372/tools/client.sh` in the agent sandbox.
+- **Hurry Curry! (`gameservers/hurrycurry`, JUST-374)**: no checksummed server download a script can fetch (Codeberg's
+  API answered 403 to plain curl; a browser User-Agent is refused by the agent's permission check, do not spoof one), so
+  the server and data are built from the tag in the Dockerfile (`rust:1.95.0-bookworm`, cargo ~25 s; data recipes via
+  `node data/recipes/default.js`). **Upstream 3.1.2 does the WebSocket handshake inside its accept loop with no time
+  limit: one TCP connection that sends nothing blocks every later join** (`server.patch` fixes it; check new tags before
+  dropping the patch). A patched AGPL server must offer its source to players: the MOTD (shown on the lobby screen)
+  always ends with the source link. The server kicks a connection that sends no `keepalive` for ~11 s, so a probe or
+  test client must send one every second; connections without a player are spectators (server `spectator_count`
+  broadcast, sent the tick after a connect). Vote commands have a 5 s cooldown from the join; unlisted maps (`tag`,
+  `ctf`) fail to load; a scored game is the map's 420 s default. Test helpers (scripted players, spectators):
+  `~/scratch/j374/tools/{player,spectate}.py` in the agent sandbox.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

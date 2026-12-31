@@ -1,0 +1,55 @@
+diff --git a/server/src/main.rs b/server/src/main.rs
+index 5ea0acdd..7a2159e1 100644
+--- a/server/src/main.rs
++++ b/server/src/main.rs
+@@ -224,19 +224,41 @@ async fn run(data_path: PathBuf, args: Args) -> anyhow::Result<()> {
+     }
+ 
+     for id in (1..).map(ConnectionID) {
+-        let (sock, addr) = ws_listener.accept().await?;
+-        sock.set_nodelay(true).context("set socket nodelay")?;
+-        let sock = BufWriter::new(sock);
+-        let Ok(mut sock) = tokio_tungstenite::accept_async(sock).await else {
+-            warn!("Invalid ws handshake");
+-            continue;
++        // BipOps: an accept error (e.g. out of file descriptors) no longer ends the server.
++        let (sock, addr) = match ws_listener.accept().await {
++            Ok(a) => a,
++            Err(e) => {
++                warn!("Accept failed: {e}");
++                sleep(Duration::from_millis(100)).await;
++                continue;
++            }
+         };
+-        info!("{id} Client connected ({addr})");
+-
++        let _ = sock.set_nodelay(true);
+         let state = state.clone();
+-        let (init, mut broadcast_rx, mut replies_rx) = state.write().await.connect(id).await;
+ 
+         spawn(async move {
++            // BipOps: the handshake runs in the connection's own task with a time limit, so a
++            // client that connects and sends nothing cannot hold up every later connection;
++            // messages are capped at 64 KiB (the server ignores text packets of 8196 bytes and more).
++            let sock = BufWriter::new(sock);
++            let ws_config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
++                .max_message_size(Some(64 << 10))
++                .max_frame_size(Some(64 << 10));
++            let mut sock = match tokio::time::timeout(
++                Duration::from_secs(10),
++                tokio_tungstenite::accept_async_with_config(sock, Some(ws_config)),
++            )
++            .await
++            {
++                Ok(Ok(sock)) => sock,
++                _ => {
++                    warn!("{id} Invalid ws handshake ({addr})");
++                    return;
++                }
++            };
++            info!("{id} Client connected ({addr})");
++            let (init, mut broadcast_rx, mut replies_rx) = state.write().await.connect(id).await;
++
+             for p in init {
+                 if let Err(e) = sock
+                     .send(tokio_tungstenite::tungstenite::Message::Text(

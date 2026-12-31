@@ -118,6 +118,7 @@ Currently, BipOps supports the following games:
 - [**Xonotic**](./gameservers/xonotic/README.md)
 - [**OpenRA (Red Alert, Tiberian Dawn, Dune 2000)**](./gameservers/openra/README.md)
 - [**Hypersomnia**](./gameservers/hypersomnia/README.md)
+- [**Hurry Curry!**](./gameservers/hurrycurry/README.md)
 
 Each game has its own configuration and management scripts.
 
