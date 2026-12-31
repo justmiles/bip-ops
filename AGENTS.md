@@ -128,6 +128,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `ddnet` | ✗ | ✗ | Native C++, ddnet.org download (`steamid: 0`), SQLite (WAL) ranks, clean exit on the first TERM | sha256 from the site's `sha256sums.txt`, config written as escaped quoted console commands (`ddnet-config.py`), ready and player count from the game's own UDP info request (`ddnet-info.py`), consistent online copies of a live SQLite database |
 | `xonotic` | ✗ | ✗ | Native DarkPlaces, pinned release zip from dl.xonotic.org (`steamid: 0`), console on a FIFO, no save on TERM | Pinned version + sha512 with a resumable 1.24 GB download and a partial unzip, config as escaped console commands with `$` doubled, stop by console `quit` with TERM ignored, ready and players (clients minus bots) from the engine's `getinfo` reply, ban list kept outside the engine through a nonce-tagged console `echo` |
 | `openra` | ✗ | ✗ | Native self-contained .NET 6, one GitHub release AppImage per game (`steamid: 0`), no world, settings file read before the command line | Pinned release + sha256 per AppImage with the release's .zsync SHA-1 as a second check, AppImage unpacked with its own runtime and cut to the server's files, password kept off the command line in the game's own settings file, ready and players from the game's LAN query (`openra-info.py`), in-container relaunch after a crash |
+| `hypersomnia` | ✗ | ✗ | Native C++, newest signed AppImage from hypersomnia.io at each start (`steamid: 0`), no world, settings in JSON files that a runtime file overrides | SSH-signature check of a download (`ssh-keygen -Y verify`, pinned key), JSON written with an encoder and the game's own env vars stripped, "latest change wins" between the site and the in-game panel (`hypersomnia-config.py`), ready and players from the game's signed UDP heartbeat (`hypersomnia-info.py`), relaunch after an admin restart |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -1091,6 +1092,25 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `HandshakeResponse`, `Order.Command("state NotReady")`, `Order.Command("startgame")` and empty `OrderPacket` frames +
   `OrderIO.SerializeSync` per net frame; it proved joins, passwords, version mismatch, settings and counts (helpers
   `~/scratch/j135/bot`, `~/scratch/j135/tools/bot.sh` in the agent sandbox). Players can join only in the lobby.
+- **Hypersomnia (`gameservers/hypersomnia`, JUST-372)**: the headless server is
+  `https://hypersomnia.io/builds/latest/Hypersomnia-Headless.AppImage` with a detached `.sig` (SSH signature, namespace
+  `self_updater`, key in the game's `src/signing_keys.h`); `version-Headless-AppImage.txt` names the version and
+  `Hypersomnia --version-line` prints the build's own. The image now has `openssh-client` for `ssh-keygen -Y verify`.
+  `--appimage-extract` works as bipops; the server needs no libraries beyond the image's and writes `navmesh.nav` into
+  its own `content/arenas/*` (keep the install writable). **`runtime_prefs.json` wins over `conf.d/` and env vars on
+  every start, and the game writes its whole effective `server` section there (name, map...), not only panel
+  changes**: without cutting it down, a setting changed on the site never applies after the first start. The game reads
+  `HYPERSOMNIA_*` env vars itself (and warns on unknown ones), so start it with `env -i`. `MASTER_RCON` admins can set
+  every `server` variable from the panel (server list host, community map URL): offer only `RCON`. **Bot quota** is a
+  team fill (total split per team, rounded up; humans replace bots) and is ignored for non-zero values while the bot
+  difficulty is `PROGRESSIVE` (the default). **Heartbeat on ping** (UDP to the game port): byte 200, byte 3, u64
+  sequence, padded to 1200 bytes; reply header is 24 bytes (padding after two u16s), then u32-length strings name,
+  arena, mode, then u8 humans, online, slots; `require_password` and `speed_hundredths` follow later (the bytes before
+  the speed/bullet/zoom triple). **The real client joins headless**: `Hypersomnia.AppImage` unpacked in a bipops-image
+  container, Xvfb + `LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null` (without it the client exits: no OpenAL context),
+  `--connect <addr>,0x<server key>` plus `user/.keys/server_passwords.json` (`[{"key":"0x..","password":".."}]`) for a
+  password, nickname via `user/conf.d/*.json`. Its account id is `key_<hex>` from its log ("Connecting as ...").
+  Xvfb `-fbdir` gives screenshots (XWD). Helper: `~/scratch/j372/tools/client.sh` in the agent sandbox.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

@@ -1,0 +1,29 @@
+game: Hypersomnia
+usewine: false
+usex: false
+# Hypersomnia's headless Linux server from hypersomnia.io (AGPL-3.0, CC0 content), not Steam:
+# install.sh downloads the newest signed AppImage at each start, checks its SSH signature against
+# the project's key and unpacks it.
+steamid: 0
+# The server's app data dir: its identity key, the panel's map changes and the bans.
+# conf.d/ is rewritten at every start and private.json holds the password, so it is left out,
+# as are the game's own logs and caches.
+backupdir: /game/hypersomnia-data
+backupexcludes:
+  - conf.d/
+  - logs/
+  - cache/
+  - "*.tmp"
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh asks the server for its signed heartbeat over the game port every 30 s and prints
+    # this line from the server's own count of humans online (players and spectators; bots
+    # excluded). Server output starting with "[bipops" is indented by start.sh, so player text
+    # cannot fake it.
+    count_pattern: '^\[bipops\] Players online: (\d+)$'
+  ready:
+    # Printed once the server answers that request: it takes players on its game port.
+    log_pattern: '^\[bipops\] Hypersomnia server ready'

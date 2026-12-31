@@ -136,10 +136,11 @@ RUN curl -fsSL https://get.jetify.com/devbox | bash -s -- -f \
 
 # Shared libraries for native servers installed from distro packages without apt
 # (warzone2100: the official Ubuntu 24.04 .deb is unpacked by install.sh; luanti: the
-# server built in luanti-builder)
+# server built in luanti-builder), and ssh-keygen for checking signed downloads (hypersomnia:
+# the project signs its builds with an SSH key, `ssh-keygen -Y verify`)
 RUN apt-get update \
   && apt-get install -y --no-install-recommends libzip4t64 libprotobuf32t64 libphysfs1 \
-  libluajit-5.1-2 libsqlite3-0 libzstd1 libcurl4t64 zlib1g \
+  libluajit-5.1-2 libsqlite3-0 libzstd1 libcurl4t64 zlib1g openssh-client \
   && apt-get clean autoclean \
   && rm -rf /var/lib/apt/lists/*
 
