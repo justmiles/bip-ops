@@ -1006,6 +1006,17 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   own prototypes select some of them (`SoundCollections/lobby.yml`, `lobbyscreens.yml`), and upstream's README says
   NC assets "will need to be removed if you wish to use this project commercially". Paid hosting needs an owner
   decision first (stock build, or a fork without NC assets plus a self-hosted client zip).
+- **Veloren (JUST-131) stopped at the licence check, not built.** Code is GPL-3 and the download is fine
+  technically: `https://download.veloren.net/latest/linux/x86_64/<channel>` (channels `weekly`, `nightly`; no
+  account) 303s to a GitHub release asset of the `weekly`/`nightly` release, and GitHub's asset `digest` gives the
+  sha256 (`gh api repos/veloren/veloren/releases/tags/weekly`); `/version/linux/x86_64/<channel>` gives the build's
+  commit. One 513 MB zip holds `veloren-server-cli`, `veloren-voxygen` (client) and `assets/` (voxygen 415 MB, the
+  rest common/world/server). `assets/credits.ron` marks 11 entries CC-BY-NC-SA 4.0, all under `assets/voxygen/`:
+  8 GeekyGami soundtrack .ogg files (one listed twice), the `glider/vroom.vox` glider and Supa's 10 ingot models and
+  wood log recolour (the credit paths are stale: the models are `voxel/item/mineral/ingot/*.vox`). Their notes only
+  waive NC for gameplay media and official releases. The server binary has no `voxygen` string, so a server could
+  run from `veloren-server-cli` + `assets/{common,server,world}` without the NC files, but players' own clients
+  play them. Paid hosting needs an owner decision first. auth.veloren.net publishes no rules for other servers.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
