@@ -18,6 +18,32 @@ FROM gcc:13-bookworm AS noterm-builder
 COPY tools/noterm/noterm.c /build/noterm.c
 RUN gcc -O2 -Wall -Werror -shared -fPIC -o /noterm.so /build/noterm.c -ldl
 
+# Build the Luanti (Minetest) server from the tagged upstream source (gameservers/luanti).
+# Luanti publishes no plain Linux server download: its own image is Alpine (musl) and the
+# Ubuntu package is years old. The tag is checked against its commit, so a moved tag fails
+# the build. Server only (no client, no Irrlicht drivers), SQLite backends only.
+FROM ubuntu:noble AS luanti-builder
+ARG LUANTI_VERSION=5.18.1
+ARG LUANTI_COMMIT=d4692a50d06084b2ad422a8c6b050693563225af
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates git g++ make cmake ninja-build \
+  libcurl4-openssl-dev zlib1g-dev libzstd-dev libsqlite3-dev libluajit-5.1-dev
+RUN git clone --depth 1 --branch "${LUANTI_VERSION}" https://github.com/luanti-org/luanti.git /src \
+  && test "$(git -C /src rev-parse HEAD)" = "${LUANTI_COMMIT}"
+RUN cmake -S /src -B /build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/luanti -DRUN_IN_PLACE=FALSE \
+  -DBUILD_SERVER=TRUE -DBUILD_CLIENT=FALSE -DBUILD_UNITTESTS=FALSE -DBUILD_BENCHMARKS=FALSE \
+  -DENABLE_LUAJIT=TRUE -DREQUIRE_LUAJIT=TRUE -DENABLE_CURL=TRUE -DENABLE_CURSES=FALSE \
+  -DENABLE_GETTEXT=FALSE -DENABLE_POSTGRESQL=FALSE -DENABLE_LEVELDB=FALSE -DENABLE_REDIS=FALSE \
+  -DENABLE_PROMETHEUS=FALSE -DENABLE_SPATIAL=FALSE -DENABLE_OPENSSL=FALSE \
+  -DENABLE_SYSTEM_GMP=FALSE -DENABLE_SYSTEM_JSONCPP=FALSE \
+  && cmake --build /build \
+  && cmake --install /build \
+  && strip /opt/luanti/bin/luantiserver \
+  && rm -rf /opt/luanti/share/doc /opt/luanti/share/man /opt/luanti/share/metainfo \
+    /opt/luanti/share/applications /opt/luanti/share/icons \
+  && /opt/luanti/bin/luantiserver --version
+
 FROM ubuntu:noble
 
 RUN userdel -r ubuntu && useradd --create-home bipops
@@ -109,9 +135,11 @@ RUN curl -fsSL https://get.jetify.com/devbox | bash -s -- -f \
     && chmod 0755 /usr/local/bin/devbox
 
 # Shared libraries for native servers installed from distro packages without apt
-# (warzone2100: the official Ubuntu 24.04 .deb is unpacked by install.sh)
+# (warzone2100: the official Ubuntu 24.04 .deb is unpacked by install.sh; luanti: the
+# server built in luanti-builder)
 RUN apt-get update \
   && apt-get install -y --no-install-recommends libzip4t64 libprotobuf32t64 libphysfs1 \
+  libluajit-5.1-2 libsqlite3-0 libzstd1 libcurl4t64 zlib1g \
   && apt-get clean autoclean \
   && rm -rf /var/lib/apt/lists/*
 
@@ -135,6 +163,7 @@ RUN chmod +x /usr/bin/bip-restore /usr/bin/bip-stop-game /usr/bin/bip-backup /us
 COPY --from=svc-metrics-builder /svc-metrics /usr/bin/svc-metrics
 COPY --from=winecon-builder /winecon.exe /usr/lib/bipops/winecon.exe
 COPY --from=noterm-builder /noterm.so /usr/lib/bipops/noterm.so
+COPY --from=luanti-builder /opt/luanti /opt/luanti
 
 # S6 settings
 # S6_CMD_RECEIVE_SIGNALS: docker stop's TERM goes to bip-ops, which saves the

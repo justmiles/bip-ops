@@ -122,6 +122,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `deadmatter` | ✓ | ✗ | Wine UE 5.2, Steam via the Steamworks redist, world saved per object | Game.ini rewritten per start plus the same values set in the world's saved session JSON with `jq`, ready line picked by log frame number, `ready.timeout` for a 10-15 minute boot |
 | `factorio` | ✗ | ✗ | Native, vendor download (`steamid: 0`), JSON settings, saves on TERM | Checked download with sha256 and atomic swap, `stable` channel with a never-older-than-the-world guard, write-data outside the install, RCON with a per-launch password file |
 | `vintagestory` | ✗ | ✗ | Native .NET, vendor download (`steamid: 0`), SQLite (WAL) world, saves on TERM | .NET runtime picked from the build's `runtimeconfig.json` and installed per channel with sha512, `stable` that never crosses a minor version, JSON settings merged in place with `jq`, consistent online copies of a live SQLite world for the backup, admins via console FIFO |
+| `luanti` | ✗ | ✗ | Native C++, engine built from the tagged source in a Dockerfile stage, game from ContentDB (`steamid: 0`), four SQLite (rollback journal) databases, saves on TERM | Engine pinned by tag + commit in the image, game download checked with ContentDB's sha256, settings file rewritten per start with line-safe values, admin account pre-created with an SRP verifier so the name cannot be claimed, mawk log filter that turns the server's player list into a `count_pattern` line |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -956,6 +957,22 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   writes (Linux locks are shared here, unlike Wine). After a clean exit the WAL is merged, so a hard link is a free
   consistent copy. In bash, a default like `${VAR:-Welcome {0}, ...}` ends at the first `}`: keep such defaults in a
   variable.
+- **Luanti (`gameservers/luanti`, JUST-132)**: no plain Linux server download exists (the official image is Alpine/musl,
+  Ubuntu's package is 5.8), so the Dockerfile stage `luanti-builder` builds the tag (checked against its commit) into
+  `/opt/luanti`; bump `LUANTI_VERSION`/`LUANTI_COMMIT` together. Games come from ContentDB
+  (`/api/packages/<author>/<name>/releases/` lists `sha256`, `url` and `min_minetest_version` per release). A game
+  folder named `*_game` gets the gameid without the suffix (`minetest_game` -> `minetest`). The engine reads
+  `key = value` split at the first `=`; a value `{` opens a group and `"""` a multi-line value, so drop those and all
+  control characters. Whoever first joins as `name` owns the admin account: write the account (SRP verifier, see
+  `luanti-db.py`) into `auth.sqlite` before the first start. The admin's privileges are stored in the account, so
+  reset them when the admin name changes. `server_announce` registers the inside port: keep it off. SIGTERM saves in
+  ~1.5-3 s. The engine gives up on a database locked for 3 s (`BUSY_FATAL_TRESHOLD`): keep live copies short.
+  **A real headless client works for join tests**: build the client from the same tag in a test-only image
+  (`BUILD_CLIENT=TRUE`, needs `libzip-dev`, SDL2, GL and freetype headers) and run
+  `luanti --go --address <ip> --port <p> --name <n> --password <pw>` with `video_driver=null` in its config
+  (5.10 also needs `enable_shaders=false`); it proves joins, passwords, slot limits and the player count. A
+  test-only world mod (`world/worldmods/<mod>`, copied in with `docker cp`, removed afterwards) can log
+  `core.settings` values and player state to read settings back on the running server.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows

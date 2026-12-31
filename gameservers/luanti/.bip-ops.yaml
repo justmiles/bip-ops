@@ -1,0 +1,29 @@
+game: Luanti (Minetest)
+usewine: false
+usex: false
+# Luanti (formerly Minetest), an LGPL voxel engine. Not on Steam: the server is built from
+# the tagged upstream source into the image (Dockerfile stage luanti-builder, /opt/luanti).
+# install.sh downloads the chosen game (VoxeLibre, Mineclonia or Minetest Game) from
+# ContentDB, checked against the release's sha256.
+steamid: 0
+# Settings, the world's text files and bipops-save/, the consistent copies of the world's
+# SQLite databases start.sh keeps. The live databases are excluded: a copy taken while the
+# server writes could be damaged.
+backupdir: /game/luanti-data
+backupexcludes:
+  - world/*.sqlite
+  - world/*.sqlite-journal
+  - world/*.sqlite-wal
+  - world/*.sqlite-shm
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh counts the names on the server's own "joins game. List of players: ..." and
+    # "leaves game." / "times out." lines and prints this line after each one, and a 0 at
+    # every launch (so a crash never leaves a stale count).
+    count_pattern: '\[bipops\] Players online: (\d+)'
+  ready:
+    # The world is loaded and the UDP socket is bound: a client can join from this line on.
+    log_pattern: 'Server for gameid="[^"]+" listening on'

@@ -111,6 +111,7 @@ Currently, BipOps supports the following games:
 - [**Dead Matter**](./gameservers/deadmatter/README.md)
 - [**Factorio**](./gameservers/factorio/README.md)
 - [**Vintage Story**](./gameservers/vintagestory/README.md)
+- [**Luanti (Minetest)**](./gameservers/luanti/README.md)
 
 Each game has its own configuration and management scripts.
 
