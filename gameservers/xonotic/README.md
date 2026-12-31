@@ -235,6 +235,17 @@ Network: ~35 kbps from the server per connected player (headless client on `atel
 Bots are simulated by the server and cost more CPU than human players (whose movement the clients
 predict).
 
+## Tests (2026-12-31, JUST-140)
+
+- Three clean installs in a row from empty volumes, ready in 230 s, 244 s and 187 s.
+- `scripts/verify-gameserver.sh xonotic --image justmiles/bipops:sha-da90ee4 --port 26000` passed.
+- Backup and restore through the management API on `sha-da90ee4`: the server key was overwritten
+  after a backup, the restore put it back (same md5 and fingerprint) and the server was ready again
+  ~5 s later; restores took 3 s on a settled server. A restore of the ban list brought the ban back.
+- Stop and second start: bans, key and `server.db` kept, settings the same.
+- An empty server ran for 30+ minutes (no player since 11:16, still answering at 11:46) without
+  exiting; memory stayed ~500 MiB.
+
 ## Docker run
 
 ```bash
