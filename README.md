@@ -115,6 +115,7 @@ Currently, BipOps supports the following games:
 - [**OpenTTD**](./gameservers/openttd/README.md)
 - [**Mindustry**](./gameservers/mindustry/README.md)
 - [**DDNet (Teeworlds)**](./gameservers/ddnet/README.md)
+- [**Xonotic**](./gameservers/xonotic/README.md)
 
 Each game has its own configuration and management scripts.
 

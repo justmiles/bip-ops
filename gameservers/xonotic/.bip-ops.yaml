@@ -1,0 +1,27 @@
+game: Xonotic
+usewine: false
+usex: false
+# Team Xonotic's official release zip from dl.xonotic.org (GPL; engine GPL-2+), not Steam:
+# install.sh downloads the pinned version once, checks its pinned sha512 (and the site's
+# .sha512 list) and keeps only the Linux dedicated server and its data.
+steamid: 0
+# The server's user dir: its crypto key, saved settings with the ban list (data/config.cfg)
+# and the game records (data/data/server.db). server.cfg is rewritten at every start and
+# holds the admin password, so it is left out.
+backupdir: /game/xonotic-data
+backupexcludes:
+  - server.cfg
+  - lock
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh asks the server for its info over UDP every 30 s (the request the server browser
+    # sends) and prints this line from the reply: connected clients minus bots, both counted
+    # by the engine. Server output starting with "[bipops" is indented by start.sh, so player
+    # names and chat cannot fake it.
+    count_pattern: '^\[bipops\] Players online: (\d+)$'
+  ready:
+    # Printed once the server answers that request on a real map with a running match.
+    log_pattern: '^\[bipops\] Xonotic server ready'

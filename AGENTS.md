@@ -126,6 +126,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `openttd` | ✗ | ✗ | Native C++, vendor CDN download (`steamid: 0`), console on a FIFO, no save on TERM | sha256 from the release manifest with atomic swap, ini keys set in place with line-safe values (`ini-set.py`), console commands paced one at a time (stdio-buffered stdin), stop by console `save` + `quit`, newest readable save picked with `openttd -q`, player count polled from `server_info` |
 | `mindustry` | ✗ | ✗ | Java (devbox OpenJDK 25), GitHub release jar (`steamid: 0`), console on a FIFO, no save on TERM | sha256 from GitHub's release asset `digest`, free text passed to the console through files read by a `js` call (no command or log line injection), player count from a nonce-tagged `js` reply, stop by console `save` + `exit` with TERM blocked and `-Xrs`, newest loadable save picked with console `load` |
 | `ddnet` | ✗ | ✗ | Native C++, ddnet.org download (`steamid: 0`), SQLite (WAL) ranks, clean exit on the first TERM | sha256 from the site's `sha256sums.txt`, config written as escaped quoted console commands (`ddnet-config.py`), ready and player count from the game's own UDP info request (`ddnet-info.py`), consistent online copies of a live SQLite database |
+| `xonotic` | ✗ | ✗ | Native DarkPlaces, pinned release zip from dl.xonotic.org (`steamid: 0`), console on a FIFO, no save on TERM | Pinned version + sha512 with a resumable 1.24 GB download and a partial unzip, config as escaped console commands with `$` doubled, stop by console `quit` with TERM ignored, ready and players (clients minus bots) from the engine's `getinfo` reply, ban list kept outside the engine through a nonce-tagged console `echo` |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -1033,6 +1034,24 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   waive NC for gameplay media and official releases. The server binary has no `voxygen` string, so a server could
   run from `veloren-server-cli` + `assets/{common,server,world}` without the NC files, but players' own clients
   play them. Paid hosting needs an owner decision first. auth.veloren.net publishes no rules for other servers.
+- **Xonotic (`gameservers/xonotic`, JUST-140)**: official release zip only (`https://dl.xonotic.org/xonotic-<v>.zip`,
+  1.24 GB, client + server for all systems; `<v>.sha512` next to it, no signature, no "latest" index, so version and sha512
+  are pinned in `install.sh`). The engine picks its game from the **executable name**: a renamed client binary starts as
+  "DarkPlaces-Quake" and finds no maps. `-userdir D` puts the config search path at `D/data/`. **SIGTERM kills it at
+  once with no save** (no handler): run it with TERM ignored and type `quit` on the stdin console. A dedicated server
+  **never writes config.cfg** (`Host_SaveConfig` skips `ca_dedicated`), so `g_banned_list` bans are lost at restart
+  unless saved elsewhere (start.sh echoes it with a per-launch nonce). The stock `quake.rc` runs `crypto_keygen 0
+  https://ca.xonotic.org/...` after the command line but before `serverconfig`: `+set cl_curl_enabled 0` on the
+  command line is the only way to stop that request (`cl_curl_enabled` gates every libcurl use, server side too).
+  Console values: `$name` expands **inside quotes too** (`$$` = `$`). The 0.8.6 **client runs the server name inside a
+  quoted command of its own**: a `"` in `hostname` ends it and the rest runs on every joining client (`a"; quit; echo
+  "b` made the real client quit). Rcon passwords are space-separated lists. `sys_colortranslation 0` strips colour
+  codes (2 keeps them). `getinfo` replies count `clients` and `bots` separately. **The real client runs headless** for
+  join tests: `xonotic-linux64-glx` (or `-sdl`) from the zip, keeping its name, under Xvfb with
+  `LIBGL_ALWAYS_SOFTWARE=1 -nosound`, `-basedir` on a read-only mount of a test server's game volume; command-line
+  `+` args with spaces are not re-quoted, so put `defer N "rcon ..."` lines in a cfg in its userdir and `+exec` it.
+  Bots join only while a human is on (`bot_join_empty 0`). `gametype X` waits for the match end; `gametype X` then
+  `map <m>` switches at once.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
