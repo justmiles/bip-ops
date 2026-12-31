@@ -116,6 +116,7 @@ Currently, BipOps supports the following games:
 - [**Mindustry**](./gameservers/mindustry/README.md)
 - [**DDNet (Teeworlds)**](./gameservers/ddnet/README.md)
 - [**Xonotic**](./gameservers/xonotic/README.md)
+- [**OpenRA (Red Alert, Tiberian Dawn, Dune 2000)**](./gameservers/openra/README.md)
 
 Each game has its own configuration and management scripts.
 

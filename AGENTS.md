@@ -127,6 +127,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `mindustry` | ✗ | ✗ | Java (devbox OpenJDK 25), GitHub release jar (`steamid: 0`), console on a FIFO, no save on TERM | sha256 from GitHub's release asset `digest`, free text passed to the console through files read by a `js` call (no command or log line injection), player count from a nonce-tagged `js` reply, stop by console `save` + `exit` with TERM blocked and `-Xrs`, newest loadable save picked with console `load` |
 | `ddnet` | ✗ | ✗ | Native C++, ddnet.org download (`steamid: 0`), SQLite (WAL) ranks, clean exit on the first TERM | sha256 from the site's `sha256sums.txt`, config written as escaped quoted console commands (`ddnet-config.py`), ready and player count from the game's own UDP info request (`ddnet-info.py`), consistent online copies of a live SQLite database |
 | `xonotic` | ✗ | ✗ | Native DarkPlaces, pinned release zip from dl.xonotic.org (`steamid: 0`), console on a FIFO, no save on TERM | Pinned version + sha512 with a resumable 1.24 GB download and a partial unzip, config as escaped console commands with `$` doubled, stop by console `quit` with TERM ignored, ready and players (clients minus bots) from the engine's `getinfo` reply, ban list kept outside the engine through a nonce-tagged console `echo` |
+| `openra` | ✗ | ✗ | Native self-contained .NET 6, one GitHub release AppImage per game (`steamid: 0`), no world, settings file read before the command line | Pinned release + sha256 per AppImage with the release's .zsync SHA-1 as a second check, AppImage unpacked with its own runtime and cut to the server's files, password kept off the command line in the game's own settings file, ready and players from the game's LAN query (`openra-info.py`), in-container relaunch after a crash |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -1052,6 +1053,24 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   `+` args with spaces are not re-quoted, so put `defer N "rcon ..."` lines in a cfg in its userdir and `+exec` it.
   Bots join only while a human is on (`bot_join_empty 0`). `gametype X` waits for the match end; `gametype X` then
   `map <m>` switches at once.
+- **OpenRA (`gameservers/openra`, JUST-135)**: the GitHub release has one Linux AppImage per game (`ra`, `cnc`, `d2k`; no
+  digest in the API, but each `.zsync` next to it names the file's SHA-1) holding the engine with a self-contained .NET 6
+  runtime and `OpenRA.Server`. `<AppImage> --appimage-extract 'usr/lib/openra/*'` works as bipops without FUSE (the image
+  has no `unsquashfs`). The server needs no EA content; it runs from code, `*.yaml`/`*.lua`/`*.ftl` and the maps, but every
+  folder `mod.yaml` mounts must exist (even empty) and all root DLLs must stay (`DiscordRPC.dll` is loaded by the mod
+  manifest). A map's hash covers only `map.yaml`, `map.bin`, `map.png` and Lua, so other files in a map folder can go.
+  `OpenRA.Utility <mod> --check-yaml` lints a tree and `--map-hash <map>` prints a map's uid (it takes no `Engine.*`
+  args). The server reads `<SupportDir>/settings.yaml` (MiniYaml: `#` comments unless `\#`, values trimmed) before the
+  command line: put the password there. It prints `[time] ...` lines on stdout and logs to `<SupportDir>/Logs`, rewritten
+  per launch. It never exits after a match (it opens a new lobby in-process) but **crashes** (`OrderBuffer.Start`
+  index out of range) when a lobby admin starts while every client is still "not loaded" (all get dropped).
+  **Ready and players from the LAN beacon**: UDP 35891, probe = 2-byte BE length + `OpenRALANGame`, reply = that prefix,
+  2-byte port, length-prefixed MiniYaml game record with `Players` (humans in slots), `Spectators`, `Bots`, `State`
+  (1 lobby, 2 playing). **A test client works without the game's content or a screen**: a .NET 8 console app referencing the
+  release's `OpenRA.Game.dll` (+ its other managed DLLs next to it, no `deps.json`) speaks the protocol with
+  `HandshakeResponse`, `Order.Command("state NotReady")`, `Order.Command("startgame")` and empty `OrderPacket` frames +
+  `OrderIO.SerializeSync` per net frame; it proved joins, passwords, version mismatch, settings and counts (helpers
+  `~/scratch/j135/bot`, `~/scratch/j135/tools/bot.sh` in the agent sandbox). Players can join only in the lobby.
 - **svc-metrics ready-only mode**: `strategy: none` plus `ready.log_pattern` reports the boot phase
   from the log (`ready` on the pattern, else after 10 minutes) but never `server_ready`, so idle
   shutoff stays off for a game whose player count is not proven yet. It follows
