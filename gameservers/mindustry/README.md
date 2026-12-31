@@ -42,10 +42,15 @@ Wave timer and difficulty: not offered. They live in the map's rules (and in eac
 console has no command for them, and the server's global `rules.hjson` would also apply them to
 maps they do not fit.
 
-**Admins.** Mindustry ties admin to the player's ID plus a per-server key the client sends, so an
-ID can only be made admin when that player is online; `start.sh` registers a join hook that does
-this for each listed ID. A name is never used (anyone can take a name). Players find their ID in
-the server log, which prints `<name> has connected. [<ID>]` when they join.
+**Admins.** Mindustry ties admin to the player's ID plus a per-server key the client sends. Every
+server a player has joined knows their ID; only this server knows the key. `start.sh` registers a
+join hook: a listed ID that is not admin yet takes the key it brings at its first join; after that
+the hook does nothing and the game itself makes only the same ID with the same key admin (also after
+a restart or a restore, since the key is in `settings.bin`). So the listed player should join first,
+before the address is shared. Taking an ID off the list and restarting drops its admin (and key), so
+after a reinstall (new key) remove the ID, restart, add it back and join first again. A name is never
+used (anyone can take a name). Players find their ID in the server log, which prints
+`<name> has connected. [<ID>]` when they join.
 
 ## Ports
 

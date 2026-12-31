@@ -239,9 +239,12 @@ JS_FILE() { echo "Core.files.absolute(\"$RUN/$1\").readString()"; }
     "shuffle builtin" >&3
   jsok 30 settings "Administration.Config.serverName.set($(JS_FILE name)); Administration.Config.desc.set($(JS_FILE desc)); Administration.Config.motd.set($(JS_FILE motd)); Core.settings.forceSave()" ||
     log "WARNING: the server name, description and message of the day were not confirmed."
-  # Admins: exactly the listed IDs. Others lose admin now; a listed player gets it when they join
-  # (the server ties admin to the ID and the player's per-server key, known only once they connect).
-  jsok 30 admins "var ids = $(JS_FILE admins).split(\"\\n\").filter(s => s.length > 0); Vars.netServer.admins.getAdmins().copy().each(i => { if(ids.indexOf(i.id) < 0) Vars.netServer.admins.unAdminPlayer(i.id); }); Events.on(EventType.PlayerJoin, e => { if(ids.indexOf(e.player.uuid()) >= 0){ Vars.netServer.admins.adminPlayer(e.player.uuid(), e.player.usid()); e.player.admin = true; } }); Vars.netServer.admins.forceSave()" ||
+  # Admins: exactly the listed IDs. Others lose admin now, and with it their stored key. The game
+  # ties admin to the ID and the player's per-server key (every server a player joined knows the
+  # ID, only this one knows the key). A listed ID without admin takes the key it brings at its
+  # first join; after that only the same ID with that key is admin (the game checks it at
+  # connect), also after a restart or a restore, until the ID is taken off the list.
+  jsok 30 admins "var ids = $(JS_FILE admins).split(\"\\n\").filter(s => s.length > 0); Vars.netServer.admins.getAdmins().copy().each(i => { if(ids.indexOf(i.id) < 0) Vars.netServer.admins.unAdminPlayer(i.id); }); Events.on(EventType.PlayerJoin, e => { var id = e.player.uuid(); if(ids.indexOf(id) >= 0 && !Vars.netServer.admins.getInfo(id).admin){ Vars.netServer.admins.adminPlayer(id, e.player.usid()); e.player.admin = true; Packages.arc.util.Log.info(\"[bipops] Admin key stored for listed ID \" + id + \" at its first join.\"); } }); Vars.netServer.admins.forceSave()" ||
     log "WARNING: the admin list was not confirmed."
 
   LOADED=""
