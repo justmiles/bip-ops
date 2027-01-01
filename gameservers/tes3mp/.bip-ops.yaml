@@ -1,0 +1,25 @@
+game: TES3MP (Morrowind)
+usewine: false
+usex: false
+# TES3MP 0.8.1 (GPL-3 with additional terms; server scripts MIT) from the project's GitHub
+# releases, not Steam: install.sh downloads the Linux server package and checks its pinned
+# sha256. Players need their own Morrowind plus the free TES3MP 0.8.1 client; the server uses
+# no Morrowind files.
+steamid: 0
+# The CoreScripts data folder: players, cells, world, record stores, map tiles (all JSON) and
+# the ban list. requiredDataFiles.json is restored from the install at every start.
+backupdir: /game/tes3mp-data
+backupexcludes:
+  - data.new/
+configs: {}
+metrics:
+  strategy: logregex
+  interval: 30s
+  logregex:
+    # start.sh prints this line from the count our server script (scripts/bipops.lua) writes:
+    # connections that passed the join checks, logged in or still at the login dialog. Server
+    # lines starting with "[bipops" are indented by start.sh, so player text cannot fake it.
+    count_pattern: '^\[bipops\] Players online: (\d+)$'
+  ready:
+    # The scripts have started and the UDP port is bound: a player can join from here on.
+    log_pattern: '^\[bipops\] TES3MP server ready'

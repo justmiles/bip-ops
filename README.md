@@ -120,6 +120,7 @@ Currently, BipOps supports the following games:
 - [**Hypersomnia**](./gameservers/hypersomnia/README.md)
 - [**Hurry Curry!**](./gameservers/hurrycurry/README.md)
 - [**OpenRCT2 (RollerCoaster Tycoon 2)**](./gameservers/openrct2/README.md)
+- [**TES3MP (Morrowind multiplayer)**](./gameservers/tes3mp/README.md)
 
 Each game has its own configuration and management scripts.
 

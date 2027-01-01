@@ -131,6 +131,7 @@ Create the following in `gameservers/<NEWGAMESERVER>/`:
 | `hypersomnia` | ✗ | ✗ | Native C++, newest signed AppImage from hypersomnia.io at each start (`steamid: 0`), no world, settings in JSON files that a runtime file overrides | SSH-signature check of a download (`ssh-keygen -Y verify`, pinned key), JSON written with an encoder and the game's own env vars stripped, "latest change wins" between the site and the in-game panel (`hypersomnia-config.py`), ready and players from the game's signed UDP heartbeat (`hypersomnia-info.py`), relaunch after an admin restart |
 | `hurrycurry` | ✗ | ✗ | Native Rust, built from the tagged upstream source in a Dockerfile stage with a BipOps patch (`steamid: 0`, no install.sh), WebSocket game port, scoreboard JSON only, exits at once on TERM | Upstream server patched (`server.patch`) and its source offered in the MOTD (AGPL section 13), settings as an argument array, ready and players (chefs plus spectators, bots excluded) from a stdlib WebSocket client that reads what the game reads before it joins (`hurrycurry-info.py`), mawk log filter that drops the probe's own connection lines |
 | `openrct2` | ✗ | ✗ | Native C++, GitHub release tarball cut down for headless (`steamid: 0`), plugin API instead of a console, no save on TERM | sha256 from GitHub's asset digest and the release's sha256sums.txt, release cut down and object images stripped, empty starting park made by a single-player plugin run, ini values escaped like the game's own writer, `local` server plugin on 127.0.0.1 for status/save/admin claim (strategy `http`), save inside an `interval.tick` hook, https park link pinned to a checked public address |
+| `tes3mp` | ✗ | ✗ | Native C++ + LuaJIT, GitHub release tarball (`steamid: 0`), JSON world in the scripts' data folder, saves on TERM | Pinned release + sha256, program and world in separate dirs with a per-start run dir, settings to the engine's .cfg with line-safe values and to a server Lua script as JSON, our server script for count/ready file, save on exit and an owner claim through a client-hashed password dialog, log filter that hides refused passwords |
 
 ### Windows Runtime Strategy (distro Wine vs GE-Proton Wine)
 
@@ -1008,6 +1009,23 @@ Each of these cost a full download-and-boot cycle to find. Check them before the
   spawn's direction points at the map edge (guests walk the reverse). Shrinking the map (`mapchangesize`) drops spawns
   on removed tiles. `parkinfo objects <file>` aborts (core dump) on a cut file: `ulimit -c 0` first. Default group of
   new players is Spectator (chat only).
+- **TES3MP (`gameservers/tes3mp`, JUST-151)**: release 0.8.1 (2022) is still the newest; the Linux server package runs
+  with no Morrowind files and needs only `libluajit-5.1.so.2` from the image (Boost 1.67 is bundled). Settings are
+  OpenMW's `.cfg` parser: the value is the rest of the line, trimmed (no escapes; drop control characters). The server
+  tees stdout into `$HOME/.config/openmw/tes3mp-server-<time>.log` (HOME points at /tmp/tes3mp). It logs a refused
+  join password (`Wrong server password <text> used by client at <ip>|<port>`, the text may hold line breaks) and all
+  chat; `tes3mp-config.py filter` hides the first and ignores TERM so the server's exit lines still get through.
+  CoreScripts `customScripts.lua` is required before `OnServerInit`, so a script there can set `config.*`; the
+  engine calls the Lua globals `OnPlayerConnect`/`OnPlayerDisconnect` by name, so they can be wrapped after
+  `OnServerPostInit`. `OnPlayerDisconnect` handlers run only for logged-in players and a kick inside
+  `OnPlayerConnect` skips it, so count connections yourself. SIGTERM runs `OnServerExit` ("Quitting peacefully.");
+  stock CoreScripts saves nothing there (world time, for one, is only in memory between hour changes). Accounts
+  are written when character generation ends (`ID_PLAYER_CHARGEN` with current == end stage), not at registration.
+  Password dialogs are hashed by the client (`sha(h + sha(sha(h)))`, `h = sha(pw)`), so a `PasswordDialog` is a safe
+  way to take a secret. Stock CoreScripts allows unlimited login guesses per connection. Test joins need no
+  Morrowind: ~/scratch/j151/tools/bot (CrabNet commit 19e66190e8 + hand-built 0.8.1 packets, builds on
+  ubuntu:jammy, not noble); connection password = "0.8.1" + "10" + OpenMW commit hash from `resources/version`.
+  Through `172.17.0.1:<hostport>` every test client arrives from the Docker gateway IP (hits `maxClientsPerIP`).
 - **Mindustry (`gameservers/mindustry`) runs Java under `-Xrs` with TERM/INT blocked.** A TERM ends the server at
   once (exit 143, no save, no output); with the signals blocked (perl `sigprocmask`) and `-Xrs` (the JVM installs no
   handler of its own for them) `bip-stop-game`'s TERM is ignored and the trap's console save runs. Its console `js <expr>` (Rhino, with
